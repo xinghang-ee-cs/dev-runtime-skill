@@ -72,7 +72,7 @@ jobs:
             if [ "$PRERELEASE" = "true" ]; then
               gh release edit "$TAG" --prerelease --latest=false
             else
-              gh release edit "$TAG" --prerelease=false
+              gh release edit "$TAG" --prerelease=false --latest
             fi
             echo "Release ${TAG} reconciled to channel ${CHANNEL}."
             exit 0
@@ -80,7 +80,7 @@ jobs:
           if [ "$PRERELEASE" = "true" ]; then
             gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" --prerelease
           else
-            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" --latest
           fi
       - name: Archive superseded patch releases
         env:

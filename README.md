@@ -75,7 +75,7 @@ The originating 00–15 documents stay read-only. `deployed` and `original_bug_p
 
 The repository has two version levels: a GitHub Release identifies one bundle snapshot, while each Skill has its own SemVer in [`skills-manifest.json`](skills-manifest.json). The manifest's release channel distinguishes prerelease evaluation bundles from jointly validated stable bundles. Neither the README nor `SKILL.md` is a version source.
 
-Use [`skills-manifest.json`](skills-manifest.json) for the current bundle, per-Skill versions, and release channel. The system-risk testing update is a prerelease candidate; `latest` continues to select a published stable Release. Testing owns integration, online runtime and deployment verification, while Long implements the requested tests, CI bindings and fixes. See [system risk testing](skills/testing-layer-runtime/references/07-system-risk-testing.md) for the coverage gate and existing-Runtime migration.
+Use [`skills-manifest.json`](skills-manifest.json) for the current bundle, per-Skill versions, and release channel. The system-risk testing update is available in the stable Release selected by `latest`. Testing owns integration, online runtime and deployment verification, while Long implements the requested tests, CI bindings and fixes. See [system risk testing](skills/testing-layer-runtime/references/07-system-risk-testing.md) for the coverage gate and existing-Runtime migration.
 
 An installed target project receives:
 

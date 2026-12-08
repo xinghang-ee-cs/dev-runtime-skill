@@ -75,7 +75,7 @@ Issue + ai-code-inspection Bug Contract
 
 仓库采用两个版本层级：GitHub Release 表示一组 Skill 快照，每个 Skill 在 [`skills-manifest.json`](skills-manifest.json) 中拥有独立 SemVer。清单中的发布渠道用于区分“供验证的预发布包”和“经过共同验证的稳定包”。README 和 `SKILL.md` 都不是版本事实源。
 
-当前包、各 Skill 版本与发布渠道统一读取 [`skills-manifest.json`](skills-manifest.json)。本次系统风险测试增强先作为预发布候选，`latest` 仍只选择已发布稳定版。Testing 主导联合测试、线上运行与部署验证，Long 承接测试代码、CI 绑定和实现修复；检查门禁及旧 Runtime 补齐方式见[系统风险测试规则](skills/testing-layer-runtime/references/07-system-risk-testing.md)。
+当前包、各 Skill 版本与发布渠道统一读取 [`skills-manifest.json`](skills-manifest.json)。系统风险测试增强现已纳入稳定版，可通过 `latest` 获取。Testing 主导联合测试、线上运行与部署验证，Long 承接测试代码、CI 绑定和实现修复；检查门禁及旧 Runtime 补齐方式见[系统风险测试规则](skills/testing-layer-runtime/references/07-system-risk-testing.md)。
 
 安装后，目标项目会得到：
 
