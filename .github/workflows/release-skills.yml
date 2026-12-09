@@ -8,6 +8,8 @@ on:
       - 'scripts/**'
       - 'tests/**'
       - 'skills-manifest.json'
+      - 'distribution/**'
+      - 'public/favicon.svg'
       - '.github/workflows/release-skills.yml'
   workflow_dispatch:
 
@@ -61,6 +63,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "Runtime Skills ${TAG}"
           git push origin "refs/tags/${TAG}"
+      - name: Build installation assets from the published tag
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          source_dir="$(mktemp -d)"
+          git archive "$TAG" | tar -x -C "$source_dir"
+          python "$source_dir/scripts/build-channel-packages.py" --output "$RUNNER_TEMP/channel-packages"
       - name: Publish or reconcile GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -68,7 +77,19 @@ jobs:
           CHANNEL: ${{ steps.release.outputs.channel }}
           PRERELEASE: ${{ steps.release.outputs.prerelease }}
         run: |
+          assets=("$RUNNER_TEMP"/channel-packages/*)
           if gh release view "$TAG" >/dev/null 2>&1; then
+            existing="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+            for asset in "${assets[@]}"; do
+              name="${asset##*/}"
+              if grep -Fxq "$name" <<< "$existing"; then
+                published_dir="$(mktemp -d)"
+                gh release download "$TAG" --pattern "$name" --dir "$published_dir"
+                cmp "$asset" "$published_dir/$name"
+              else
+                gh release upload "$TAG" "$asset"
+              fi
+            done
             if [ "$PRERELEASE" = "true" ]; then
               gh release edit "$TAG" --prerelease --latest=false
             else
@@ -78,9 +99,9 @@ jobs:
             exit 0
           fi
           if [ "$PRERELEASE" = "true" ]; then
-            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" --prerelease
+            gh release create "$TAG" "${assets[@]}" --verify-tag --generate-notes --title "$TAG" --prerelease
           else
-            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" --latest
+            gh release create "$TAG" "${assets[@]}" --verify-tag --generate-notes --title "$TAG" --latest
           fi
       - name: Archive superseded patch releases
         env:

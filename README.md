@@ -6,6 +6,8 @@ A project-neutral set of Agent Skills for planning, implementation, testing, and
 
 ## Quick install
 
+Use the [plugin and desktop installation guide](distribution/INSTALL.md) for ChatGPT, Codex, DeepSeek Harness, WorkBuddy and Doubao Work.
+
 The easiest option is to send this prompt to the Agent working in the target project:
 
 ```text
