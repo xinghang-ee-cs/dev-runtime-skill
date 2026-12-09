@@ -10,6 +10,7 @@ on:
       - 'distribution/**'
       - 'public/favicon.svg'
       - '.github/workflows/validate-skills.yml'
+      - '.github/workflows/release-skills.yml'
   push:
     branches: [main]
     paths:
@@ -20,6 +21,7 @@ on:
       - 'distribution/**'
       - 'public/favicon.svg'
       - '.github/workflows/validate-skills.yml'
+      - '.github/workflows/release-skills.yml'
   workflow_dispatch:
 
 permissions:

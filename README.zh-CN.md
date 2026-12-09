@@ -6,7 +6,7 @@
 
 ## 快速安装
 
-ChatGPT、Codex、dsh、WorkBuddy 和豆包工作独立端的安装与首次调用见[插件安装指南](distribution/INSTALL.md)。
+ChatGPT、Codex、dsh、WorkBuddy 和豆包工作独立端的插件目前仅供预发布验证。安装与首次调用见[插件安装指南](distribution/INSTALL.md)。
 
 最简单的方式是把下面这段发给正在目标项目中工作的 Agent：
 

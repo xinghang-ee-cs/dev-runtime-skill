@@ -68,6 +68,9 @@ def validate_repository(root: Path, compare_ref: str | None, release_tag: str | 
     manifest = runtime.read_json(root / runtime.MANIFEST_NAME)
     errors = runtime.validate_manifest(manifest, root)
 
+    if (root / "scripts/build-channel-packages.py").is_file() and manifest.get("repository", {}).get("channel") != "prerelease":
+        errors.append("Plugin distribution requires repository.channel=prerelease")
+
     if manifest.get("tool", {}).get("version") != runtime.TOOL_VERSION:
         errors.append(
             "manifest tool.version must match TOOL_VERSION in scripts/runtime-skills.py"

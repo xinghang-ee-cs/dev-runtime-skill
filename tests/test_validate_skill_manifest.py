@@ -86,6 +86,17 @@ class ManifestVersionGateTests(unittest.TestCase):
             text=True,
         )
 
+    def test_plugin_distribution_rejects_stable_channel(self) -> None:
+        (self.root / "scripts/build-channel-packages.py").touch()
+        failed = self.validate()
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("Plugin distribution requires", failed.stderr)
+        path = self.root / "skills-manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        manifest["repository"]["channel"] = "prerelease"
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        self.assertEqual(self.validate().returncode, 0)
+
     def test_changed_skill_requires_version_bump(self) -> None:
         self.write_skill("changed without version bump\n")
         self.git("add", "skills/example-skill/SKILL.md")
