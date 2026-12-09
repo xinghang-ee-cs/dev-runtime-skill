@@ -1,4 +1,6 @@
-# Runtime Skills 安装渠道
+# Runtime Skills 插件预发布渠道
+
+插件和桌面安装包仅供显式选择预发布版的用户验证。GitHub Latest 和普通项目安装继续使用稳定版。
 
 下载 [Windows / CLI 安装工具包](https://github.com/xinghang-ee-cs/dev-runtime-skill/releases/download/v1.3.0/runtime-skills-install.zip)、[ChatGPT 插件](https://github.com/xinghang-ee-cs/dev-runtime-skill/releases/download/v1.3.0/runtime-skills-openai.zip) 或 [WorkBuddy 市场导入包](https://github.com/xinghang-ee-cs/dev-runtime-skill/releases/download/v1.3.0/runtime-skills-workbuddy.zip)。需要项目目录和 Python 3.10+ 才能执行项目检查、验证器和持久化 Runtime。Windows 用户解压工具包后双击 `Install.cmd`，选择客户端和目标目录。其他桌面系统可运行 `python install-gui.py`；没有图形环境时使用下表命令。安装后在新会话输入「使用 ai-code-inspection，只读检查当前项目的 Git 变更」，也可按名称调用规划、实现或测试。
 
