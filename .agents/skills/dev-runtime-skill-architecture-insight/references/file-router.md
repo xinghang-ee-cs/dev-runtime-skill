@@ -39,6 +39,9 @@ Reason: Runtime locations and ownership are defined by each Skill and protected 
 
 ## 5. One-click installation or orchestrated flow
 
+- `distribution/` for the CLI, desktop installer and per-channel instructions
+- `scripts/build-channel-packages.py` and `tests/test_channel_packages.py` for installable plugin, marketplace and import archives
+
 - `README.md`
 - `README.zh-CN.md`
 - `scripts/runtime-skills.py`

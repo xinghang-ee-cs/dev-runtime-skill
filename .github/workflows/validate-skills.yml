@@ -7,6 +7,8 @@ on:
       - 'scripts/**'
       - 'tests/**'
       - 'skills-manifest.json'
+      - 'distribution/**'
+      - 'public/favicon.svg'
       - '.github/workflows/validate-skills.yml'
   push:
     branches: [main]
@@ -15,6 +17,8 @@ on:
       - 'scripts/**'
       - 'tests/**'
       - 'skills-manifest.json'
+      - 'distribution/**'
+      - 'public/favicon.svg'
       - '.github/workflows/validate-skills.yml'
   workflow_dispatch:
 
@@ -39,5 +43,12 @@ jobs:
       - name: Validate manifest
         if: github.event_name != 'pull_request'
         run: python scripts/validate-skill-manifest.py
+      - name: Build channel packages
+        run: python scripts/build-channel-packages.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-skills-channels
+          path: build/channel-packages/
+          if-no-files-found: error
       - name: Test synchronization tool
         run: python -m unittest discover -s tests -p 'test_*.py'
