@@ -20,7 +20,7 @@
 - 每个用户动作从哪个状态出发，成功、失败、取消和返回后进入什么状态。
 - Long 与 Testing 应读取哪些精确路径、ID、revision 和 TEST。
 
-05 不定义业务事实、权限、持久状态、API 或架构；它只能引用 01–10 中已经确认的事实。发现上游冲突时停止 05 确认并回写真正的 SoT。
+05 不定义业务事实、权限、持久状态、API 或架构；它只能引用 01–10 中已经确认的事实。发现上游冲突时暂停 05 定稿并回写真正的 SoT。
 
 ## 2. 执行级交付组成
 
@@ -35,7 +35,7 @@
 7. 带 revision 的设计资产索引。
 8. FLOW—SCN—MODULE—PAGE—合同—资产—TEST 覆盖矩阵。
 
-第二阶段轮到 05 时，必须按 `10-planning-document-interaction-runtime.md#51-05-design-asset-collection-interaction-gate` 直接向用户提供完整 UI Prompt、接收并确认 UI 图，再为确有需要的交互提供基于已确认 UI revision 的 UX Prompt 并接收 UX 图。设计内容和全部必需资产闭合后可标记 `design_ready`；11 TEST 与 13 TASK 精确绑定完成后才可标记 `execution_ready` 并准备 Handoff。本期只形成讨论或仍缺设计事实/资产时使用 `blocked`。只要存在 UI TASK，进入 Handoff 前必须为 `execution_ready`，且对应资产必须为 `visual_confirmed`。
+后台生成 05 时，先按 §13 核对可复用资产。仅对缺失或需要重做的部分，按 §13 取得并确认 UI 图，再基于已确认 UI revision 补充必要的 UX 图。设计内容和全部必需资产闭合后可标记 `design_ready`；11 TEST 与 13 TASK 精确绑定完成后才可标记 `execution_ready` 并准备 Handoff。本期只形成讨论或仍缺设计事实/资产时使用 `blocked`。只要存在 UI TASK，进入 Handoff 前必须为 `execution_ready`，且对应资产必须为 `visual_confirmed`。
 
 ## 3. Design Delivery Manifest
 
@@ -133,7 +133,7 @@ Prompt 正文必须明确：
 
 ### 4.1 User-Facing Prompt Delivery And Asset Intake
 
-Prompt 写入 05 只是持久化，不等于已经交付给用户。批次选择、每批上限、UI/UX 依赖顺序、图片接收、视觉确认和继续条件只按 10 执行，中断恢复只按 08 执行；本节是每条 Prompt 用户态格式与图片序号映射的唯一事实来源。
+仅在用户要求提示词或需要用户借助外部工具制作时执行本节。直接生成或复用时保留合同中的 Prompt，默认只展示成果。批次选择、每批上限、UI/UX 依赖顺序、图片接收、视觉确认和继续条件只按本文件 §13 执行，中断恢复只按 08 执行；本节是每条 Prompt 用户态格式与图片序号映射的唯一事实来源。
 
 - 主展示必须固定为“序号、`title`、尺寸建议、参考的图片序号、单独 Prompt 文本”，用户无需理解内部 ID 即可复制和回传：
 
@@ -149,18 +149,18 @@ title：资料审核页—默认与提交状态
 ````
 
 - `序号` 来自对应 ASSET 的稳定 `image_sequence`，跨批次、恢复与 revision 变化均不得重排；`参考的图片序号` 只引用已真实提供的 ASSET 序号，没有时明确写 `无`。内部 `PROMPT-ID@revision -> ASSET-ID@revision`、目标工具和对应合同继续持久化，并可作为每项末尾的一行追踪信息，但不得取代主展示字段。
-- 批次开头按 10 说明进度，并明确用户可把 Prompt 复制到任意外部生图工具；本格式不得依赖内置 ImageGen、CLI、API Key 或指定供应商。
+- 批次开头按本文件 §13 说明进度，并明确用户可把 Prompt 复制到任意外部生图工具；本格式不得依赖内置 ImageGen、CLI、API Key 或指定供应商。
 - UX Prompt 的“参考的图片序号”必须逐一映射其 `reference_inputs` 中已达到 `visual_confirmed` 的 UI ASSET revision；需要多帧交互图时，Prompt 正文明示帧序、画幅和每帧状态，已有确认 UI 图足以表达时不机械增加 UX 图。
 - 用户可上传自行制作、其他工具生成或既有的 UI/UX 图；Prompt 是方便生成的直接交付，不是接受资产的唯一入口。
-- 用户按图片序号回传；部分回传、修订与继续行为按 10 处理，且不得改变未受影响 ASSET 的 `image_sequence`。
+- 用户按图片序号回传；部分回传、修订与继续行为按本文件 §13 处理，且不得改变未受影响 ASSET 的 `image_sequence`。
 
 本节不新增交互 Runtime 或第二份资产状态。
 
-存在必需 UI/UX 图时，只有 `design_asset_collection.collection_status: complete` 且全部对应 ASSET revision 均为 `visual_confirmed`，05 才能通过整体确认；没有必需设计图时必须在 05 明确记录判定依据，不创建空批次。
+存在必需 UI/UX 图时，只有 `design_asset_collection.collection_status: complete` 且全部对应 ASSET revision 均为 `visual_confirmed`，05 才能标记为设计就绪；没有必需设计图时必须在 05 明确记录判定依据，不创建空批次。
 
 ### 4.2 User-Facing Visual Confirmation Display
 
-图片路径写入 05、AI 能够读取图片或用户已经上传文件，都不等于用户完成了视觉确认。视觉确认请求应让用户在当前对话中直接看到自己正在确认的实际画面；当前交互工具不支持图片展示时，优先回退为可直接打开并绑定同一资产 revision 的图片链接；链接也不可用时，必须提供精确定位信息，允许用户自行找到图片并以明确反馈确认。交互顺序只按 10 执行，恢复重显只按 08 执行，本节是用户态图片确认呈现格式的唯一事实来源。
+图片路径写入 05、AI 能够读取图片或用户已经上传文件，都不等于用户完成了视觉确认。视觉确认请求应让用户在当前对话中直接看到自己正在确认的实际画面；当前交互工具不支持图片展示时，优先回退为可直接打开并绑定同一资产 revision 的图片链接；链接也不可用时，必须提供精确定位信息，允许用户自行找到图片并以明确反馈确认。交互顺序只按本文件 §13 执行，恢复重显只按 08 执行，本节是用户态图片确认呈现格式的唯一事实来源。
 
 批次开头必须说明当前确认批次、资产类型和图片数量。当前工具支持图片展示时，随后按 `image_sequence` 逐张使用以下主格式；`实际图片` 位置必须调用当前交互表面支持的原生图片/附件预览或可实际渲染的内联图片能力，不能输出占位文字：
 
@@ -317,7 +317,7 @@ image_sequence: <本期 05 内唯一且稳定的正整数；用户态显示为�
 asset_revision: <稳定 revision>
 asset_type: <global_style | page_ui | module_ui | ux_interaction>
 asset_status: <planned | prompt_ready | received | review_pending | visual_confirmed | superseded>
-source: <user_provided | user_generated | external_reference>
+source: <user_provided | user_generated | agent_generated | external_reference>
 asset_path_or_url: <received 及以后状态必填>
 content_fingerprint: <可获得时记录 hash、Figma version、file version 或等价指纹>
 applies_to:
@@ -337,7 +337,7 @@ supersedes: <旧 ASSET-ID@revision；不适用时省略>
 - `image_sequence` 是用户态图片映射的唯一序号：同一 ASSET 的所有 revision 保持不变，批次切换、中断恢复、替换或确认顺序变化都不得重编号；新 ASSET 使用本期下一个未占用正整数，已废弃序号不回收。
 - Prompt 展示中的“序号”和“参考的图片序号”必须由 `image_sequence` 渲染。引用图片时仍在内部绑定确切 `ASSET-ID@revision`，不得只保存数字而丢失版本关系。
 - `received` 及以后状态必须有真实路径或外部引用。
-- `source: user_generated` 表示用户使用 Planning 提供的 Prompt 生成后回传；`user_provided` 表示用户直接提供已有图。两者进入执行前都必须经过同一视觉确认。
+- `source: user_generated` 表示用户使用 Planning 提供的 Prompt 生成后回传；`user_provided` 表示用户直接提供已有图。`agent_generated` 表示 Agent 使用获准工具制作，`external_reference` 用于外部设计引用。所有来源适用相同的版本与确认规则。
 - `visual_confirmed` 必须绑定 revision、用户确认来源与确认时间。
 - 同一资产内容变化必须提升 `asset_revision`；不得在原 revision 下静默替换。
 - 新 revision 未确认前，旧 revision 仍是执行绑定；如果旧版已被明确废弃，则 UI TASK 必须阻断。
@@ -437,15 +437,15 @@ Testing 必须继承 Long 的自动化证据，并针对 `manual_required` 中�
 
 UI TASK 进入 Ready 前必须全部满足：
 
-- Design Delivery Manifest 已从 05 确认阶段的 `design_ready` 提升为 `execution_ready`，且无 unresolved design refs。
+- Design Delivery Manifest 已从 05 设计阶段的 `design_ready` 提升为 `execution_ready`，且无 unresolved design refs。
 - 每个关联 Prompt 有完整 copy-ready `prompt_body`。
 - 每个关联 PAGE/UI-MOD 有完整 UI Implementation Contract。
 - 每个关联 UX-SCN 有确定性状态迁移表。
 - 每个必需资产真实存在且为 Handoff 指定的 `visual_confirmed` revision。
-- 13 确认前，05 Manifest、11 TEST 与 13 UI TASK binding 的 TEST 和合同引用一致。
+- 13 定稿前，05 Manifest、11 TEST 与 13 UI TASK binding 的 TEST 和合同引用一致。
 - 准备 Handoff 时，`frontend_experience_binding` 还必须与 05、11、13 的路径、ID、revision 和 TEST 一致。
-- 05 轮到确认前运行设计就绪校验：`python3 scripts/validate_ui_ux_contract.py --design-doc <05-path> --allow-design-ready`；若设计仍合法阻断，使用 `--allow-blocked` 并保留明确 blocker。
-- 13 轮到确认前运行执行就绪校验：`python3 scripts/validate_ui_ux_contract.py --design-doc <05-path> --task-doc <13-path>`。
+- 05 生成后内部运行设计就绪校验：`python3 scripts/validate_ui_ux_contract.py --design-doc <05-path> --allow-design-ready`；若设计仍合法阻断，使用 `--allow-blocked` 并保留明确 blocker。
+- 13 生成后内部运行执行就绪校验：`python3 scripts/validate_ui_ux_contract.py --design-doc <05-path> --task-doc <13-path>`。
 - 正式 Handoff 准备后运行完整绑定校验：`python3 scripts/validate_ui_ux_contract.py --design-doc <05-path> --task-doc <13-path> --handoff <handoff-path>`；需要验证项目内真实路径时再提供 `--project-root <project-root>`。
 - 脚本不可用时必须逐项完成同等检查并记录原因与证据。
 
@@ -457,3 +457,29 @@ UI_TASK_NOT_READY
 -> WRITE_BACK_TO_05_OR_OWNING_SOT
 -> DO_NOT_INFER_OR_REDESIGN
 ```
+
+## 13. 必需设计资产的收集与确认
+
+仅当实际需要新图或修订设计资产时执行。可复用既有已确认版本时先核实路径、版本、覆盖范围与当前交互仍一致。未变化的有效资产无需重复出图和确认。需要重做时只收集缺失或受影响部分。
+
+本期需要补充 UI 图、局部模块图或 UX 图时，必须在 05 内部定稿前完成本 Gate。完整 Prompt 与资产格式以本文件 §4–7 为准；本节只定义用户交互顺序。
+
+按 [Agent 适配](agent-adaptation.md) 选择获取方式。每批同一依赖层 1–10 项，先处理适用的 STYLE、PAGE、UI-MOD。仅在 UI 图不足以表达交互时，使用已确认 UI revision 作为 UX 参考；否则记录 `covered_by_existing_ui_assets`。
+
+1. 从 05 恢复稳定 `image_sequence`、批次、Prompt 和 ASSET 版本。需要制作时保存 `prompt_ready` 和 `design_asset_generation_request`，先检查已有进度以免重复生成。
+2. 按用户指定渠道优先。已有合适图直接接收。可安全且获准生成时使用当前 Prompt 制作，保存真实引用后进入审阅，不要求用户代做、下载再上传或阅读提示词。未获准外发私有材料时不得为出图绕过限制。
+3. 只有需要用户提供图片时才进入 `awaiting_assets`。需自行制作时直接按 §4.1 发送完整 Prompt，说明本批范围及参考图号，不指定厂商。部分返回只追踪缺失项，保留已收到的结果。
+4. 取得可回读的实际资产后按序号绑定 `ASSET-ID@revision`、真实位置和来源，状态从 `received` 到 `review_pending`。批次齐全后进入 `reviewing_assets`，使用 `design_asset_review_confirmation` 按 §4.2 展示。无读图能力时只报告可核实的范围，不虚构视觉判断。
+5. 用户确认后继续下批，要求修改时只重做受影响部分。全部必需资产确认后记 `complete`，更新 05、覆盖关系与受影响下游引用，恢复内部核对。
+
+视觉确认规则：
+
+- 收到图片不等于确认。能读图时先按 PAGE/UI-MOD/UX-SCN 合同检查覆盖状态、布局、主次操作、关键状态和明显冲突，再用人话说明差异并请求用户确认或重做。
+- 请求确认前，必须按本文件 §4.2 呈现本批次每个 `review_pending` ASSET revision，并按稳定 `image_sequence` 排序：当前交互工具支持图片展示时直接内联展示实际图片；确认不支持图片展示时优先提供绑定同一 revision、可直接打开的图片链接；链接也不可用时提供足以让用户自行定位当前图片的序号、标题、revision、真实位置和可获得的内容指纹。不得在支持展示时无故降级，也不得只给无法区分版本的模糊文件名或文字总结。
+- 每张图片、回退链接或自主定位信息必须同时给出用户态图片序号、标题、当前资产版本、覆盖范围、known gaps / 疑似合同冲突和 `review_pending` 状态；UX 多帧资产必须按合同定义的帧序逐帧映射。内部路径、ID、revision 与指纹用于精确绑定，不要求用户理解裸 ID。
+- 当前交互工具无法展示图片或生成有效直接链接本身不构成阻断，也不得要求用户切换工具。提供准确定位信息后，允许用户自行找到图片并确认或纠正；只有实际资产缺少可定位的真实位置、当前 revision 无法唯一确定，或用户明确表示无法找到时，才保持 `review_pending` 并请求补充该项。不得以“AI 已读取文件”代替用户查看，也不得因 AI 的呈现能力不足否决用户已经明确完成的自主查看。
+- 在 `design_asset_review_confirmation` 中，用户对当前批次准确 ASSET revisions 的明确确认或纠正是视觉接受结论的优先依据。用户说明已自行找到并查看当前图片后予以确认，必须正常写入 `visual_confirmed` 并推进；用户指出画面不对则按其反馈修订。AI 可以保留并说明合同缺口，但不得用自己的审美判断或展示失败覆盖用户反馈；反馈无法唯一绑定批次或 revision 时只做最小澄清。
+- `visual_confirmed` 只能由绑定当前批次和当前 ASSET revision 的用户确认产生，并写回真实路径/引用、确认来源和时间；图片确认只绑定资产，不另请用户审批 05。
+- 任一必需 UI/UX 图缺失、仍为 `review_pending` 或用户要求重做时，05 不得标记为设计就绪，`design_asset_collection` 保持未完成，相关 UI TASK 不得 Ready。
+- 图片修订必须提升对应 ASSET revision，并在再次请求确认前重新展示新 revision 的实际图片、重新提供其直接链接，或更新自主定位信息；旧 revision 的展示、链接、定位信息和确认不得沿用。Prompt 或合同内容变化时同步提升其 revision，并只失效真实依赖旧 revision 的下游草案。
+- 图片修订、批次切换和中断恢复不得重新编号。`design_asset_collection.active_prompt_refs` 与 `active_asset_refs` 按当次展示顺序保存，图片序号的唯一 SoT 仍是 05 ASSET 索引中的 `image_sequence`。

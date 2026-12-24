@@ -1,0 +1,4 @@
+interface:
+  display_name: "项目环境识别"
+  short_description: "识别本地项目环境，按需只读刷新已授权服务器的部署环境信息"
+  default_prompt: "使用 $project-environment 识别本地开发环境和项目工具链，更新共享档案并说明未确认项。"

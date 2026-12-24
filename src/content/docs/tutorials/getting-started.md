@@ -81,4 +81,4 @@ runtime-skills.lock.json
 
 ## 下一步
 
-继续阅读[选择正确的 Skill](../choosing-a-skill/)，了解四个入口之间的区别。
+继续阅读[选择正确的 Skill](../choosing-a-skill/)，了解各个入口之间的区别。

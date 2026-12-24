@@ -57,12 +57,4 @@ NEEDS_CONTEXT -> PROVIDE_CONTEXT_WITHIN_SAME_BOUNDARY
 BLOCKED -> SPLIT_OR_REASSIGN_OR_SKIP_OR_ESCALATE
 ```
 
-## 决策记录
-
-```text
-subagent_accepted -> agent-decisions.md
-subagent_rejected -> agent-decisions.md
-subagent_deferred -> agent-decisions.md
-subagent_corrected -> agent-decisions.md
-risk_accepted -> agent-decisions.md
-```
+主 Agent 复核后合并结果。影响任务范围或验证的异常在任务表记录。

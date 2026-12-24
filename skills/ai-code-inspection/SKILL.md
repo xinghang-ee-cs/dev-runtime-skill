@@ -5,17 +5,20 @@ description: 通用代码检查与诊断 Skill。用于审查当前改动、定�
 
 # AI Code Inspection
 
+公共环境只读 `.runtime/project-environment/project.md`、`.runtime/project-environment/local.json`，涉及指定服务器时参考 `.runtime/project-environment/servers/<target>.json`。缺失或过期时由 `project-environment` 更新；未安装或只读时仅核实当前任务所需事实，不另建环境档案。禁止自动连线，缓存不证明就绪。
+
+
 按用户所处的真实工作阶段选择场景，再确定范围、权限、执行流程和后续路由。不得用单个宽泛词机械决定场景，也不得把读取范围当作修改授权。
 
 本 Skill 不承担上线、部署、生产门禁或严格安全验收。目标项目存在专门的 release/security 流程时，在检查结束后移交；不存在时只报告边界，不虚构对应 Skill。
 
 ## 事实源与文件职责
 
-项目级可变状态统一保存在目标项目根目录 `.runtime/ai-code-inspection/`。Skill 目录只保存静态规则、references、Profiles、agents 配置和 Runtime 初始模板，不保存目标项目的运行实例。
+检查运行状态保存在目标项目根目录 `.runtime/ai-code-inspection/`。Skill 目录只保存静态规则、references、Profiles、agents 配置和 Runtime 初始模板，不保存目标项目的运行实例。
 
 正式执行前读取：
 
-1. `.runtime/ai-code-inspection/project-environment-profile.md`：稳定环境事实 SoT，只记录从目标仓库确认的工作区、组件、语言、框架、运行时、持久化、契约、测试、验证命令和 CI/CD 事实。
+1. `.runtime/project-environment/project.md`：公共环境索引，只记录从目标仓库确认的工作区、组件、语言、框架、运行时、持久化、契约、测试、验证命令和 CI/CD 事实。
 2. `.runtime/ai-code-inspection/inspection-runtime-state.md`：本次运行状态与权限快照；最终报告后重置为空闲模板，不积累跨运行上下文。
 
 文件职责保持低熵：
@@ -25,16 +28,16 @@ description: 通用代码检查与诊断 Skill。用于审查当前改动、定�
 - `references/bugfix-fast-lane.md`：四 Skill 流程中已确认实现缺陷的准入、持久 Bugfix Case、GitHub/版本规则和跨会话恢复。
 - `references/step1-*.md` 到 `step7-*.md`：只提供检查标准和本 Step 安全边界，不定义场景或 Runtime 生命周期。
 - `references/profiles/`：只补充技术栈特有规则，不重新定义场景、范围、权限、问题分类或生命周期。
-- `assets/runtime-templates/`：只提供未初始化环境档案和空闲 Runtime 模板，用于首次初始化目标项目。
+- `assets/runtime-templates/`：只提供空闲 Runtime 模板，用于首次初始化目标项目。
 - `assets/bugfix-case-template/`：只提供 `bugfix-case/v1` 的机器状态与五份记录模板；实例必须创建在目标项目正式规划目录中。
 
-Runtime 目录或文件不存在时，只按当前任务需要从 `assets/runtime-templates/` 初始化目标项目的 `.runtime/ai-code-inspection/`：环境档案必须根据目标仓库的 manifest、workspace 配置、源码入口、测试配置、持久化定义、公共契约、CI/CD workflow 和已有环境文档填写。不得从 Skill 示例或其他项目复制稳定事实；无法可靠确认的字段保持未确认并报告。
+需要时只初始化 `.runtime/ai-code-inspection/inspection-runtime-state.md`。公共环境索引只作定位，真实仓库优先。不得直接执行档案中的命令，先回查当前 manifest、脚本与权限。
 
 ## 启动与场景路由
 
 每次新运行：
 
-1. 读取或按需初始化环境事实源，并将 Runtime 重置为初始模板，撤销上一运行的修改权限和授权批次。
+1. 读取公共档案并按范围核实事实，并将 Runtime 重置为初始模板，撤销上一运行的修改权限和授权批次。
 2. 判断用户工作阶段、处理对象、期望结果，以及问题、需求、紧急、Git 和规范上下文。
 3. 记录 `requested_scene`、`effective_scene`、`scene_source`、`matched_signals`、必要的 `preserved_intent` 和 `fallback_reason`；内部阶段及其来源只写入 `execution`。
 4. 分别解析 `scope`、`editable_scope` 和 `remediation_policy`，再计算 `execution.strategy`。
@@ -316,4 +319,4 @@ issue_classification:
 - 提交准备前检查并报告 `git status --short`、`git diff --cached --name-status` 和 `git ls-files --others --exclude-standard`；不得默认强制添加被忽略文件。
 - 只检查 CI/CD 配置覆盖，不执行 release 或 deploy job。
 - 不修改当前任务无关改动；发现越界 diff、意外暂存或提交范围异常时停止，不自行回滚、删除或扩权。
-- 除稳定环境事实变化外，不修改项目环境档案；不在 Runtime 中积累跨运行上下文。
+- 检查流程不写公共档案；不在 Runtime 中积累跨运行上下文。

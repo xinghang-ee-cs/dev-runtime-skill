@@ -26,6 +26,8 @@ Planning 解释问题与价值、排除伪需求、明确需求边界和可观�
 
 ## 风险识别与按需 Profile
 
+先读公共项目索引和当前变更，只对命中信号的类别展开专项验证。静态页面关注入口、链接、视口及键盘，应用关注业务和权限，后端关注事务与失败恢复，小程序或硬件关注设备及中断，AI 服务关注外部调用失败及资源边界。结合实际实现选择，可叠加。未涉及项仅记录不适用依据，不加载对应 Profile、不创建测试。
+
 Test Planning 时读取当前范围涉及的源码/架构、部署清单、CI 和已脱敏环境事实，记录特征及证据。每个类别必须显式 `required` 或 `not_applicable` 并说明原因；未知不等于不适用，需补事实或阻断。以下是最低分类，项目发现的新风险仍需追加检查或分类，不因清单外而忽略：
 
 | 类别 | 识别信号与必查方向 |
@@ -54,7 +56,7 @@ Test Planning 时读取当前范围涉及的源码/架构、部署清单、CI �
 
 ## 覆盖矩阵唯一格式
 
-在现有 `business-journey-test-matrix.md` 的 YAML 中追加以下块，不新建风险 Runtime。示例只有一个类别；实际须覆盖上表全部类别，可追加其他唯一类别。
+在现有 `test-plan.md` 的 YAML 中追加以下块，不新建风险 Runtime。示例只有一个类别；实际须覆盖上表全部类别，可追加其他唯一类别。
 
 ```yaml
 system_risk_coverage:
@@ -88,12 +90,12 @@ system_risk_coverage:
 - `deployment_in_scope` 是本次测试范围事实，不是新需求；无部署且当前部署身份为 `not_applicable` 时使用 `false`。有部署必须包含 `deployment` 特征，未知身份不能关闭线上检查。
 - 不适用类别写 `applicability: not_applicable`、具体 `reason`、`checks: []`。已识别特征触发的必需类别不能改为不适用；确有特殊实现应以检查证据说明，而不是删类别。
 - 检查必须具有唯一 `check_id`、`integration | online_runtime | deployment` 分层、真实合同引用、可观察断言、`behavioral_test | configuration_check` 验证类型和正式 `result_refs`。一个结果可以证明多个明确断言，但每个断言都需被其 `covers` 引用。
-- 正式状态仍只在 `test-validation-results.md`；沿用完整结果格式和现有 item_type（如 `case`、`server_verification`），`covers` 加入 check_id。线上项使用当前部署身份，不能只引用静态代码、配置存在性或本地通过。
+- 正式状态仍只在 `test-results.md`；沿用完整结果格式和现有 item_type（如 `case`、`server_verification`），`covers` 加入 check_id。线上项使用当前部署身份，不能只引用静态代码、配置存在性或本地通过。
 - 部署适用时，除 `integration_contracts` 外的每个 required 通用风险类别，至少有一项 `online_runtime | deployment` 检查及当前完整部署身份证据；不能把整类改标 `integration` 后仅用本地结果关闭。允许同类同时有本地故障注入与目标环境生效核验，不要求将危险故障注入搬到真实目标。
 
 ## 证据、CI 对账与完成门禁
 
-每个检查开始前/完成后沿用 Per-Test Durable Writeback、依赖和 finding 闭环规则。证据沿用现有索引字段、持久文件和摘要；线上/部署证据另外填写 `deployment_identity_digest`，与当前完整部署身份一致。组件集合证据填写实际经过的 `component_revision_refs`。
+按 01 的批次与场景检查点核对依赖并跟踪问题。证据沿用现有索引字段、持久文件和摘要；线上/部署证据另外填写 `deployment_identity_digest`，与当前完整部署身份一致。组件集合证据填写实际经过的 `component_revision_refs`。
 
 CI 回归对账由 Testing 决定覆盖需求并核验，Long 落地测试代码与配置：
 

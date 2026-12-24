@@ -17,7 +17,7 @@
 
 禁止在本文件保存某个项目或期次的执行基线。在落地清单前置准备 Step 2“查看项目环境”结束后，只更新当前 Phase Runtime Directory 中的实例；后续只有当执行、委派、验证或复盘需要反查环境事实时读取该实例。
 
-本文件只保存当前运行可复用的稳定环境事实；不记录阶段日志、事故过程、subAgent 反馈流水或临时决策。
+从 `.runtime/project-environment/project.md` 和同目录 local.json 读取环境索引，核对本次受影响的交付单元和验证入口。只保存当前执行所需的冻结事实与引用及验证矩阵，不维护公共档案，不以缓存代替实际验证。
 
 ## 使用规则
 
@@ -26,7 +26,7 @@
 - 不在此文件定义验证通过标准；验证证据口径由 `validation-gates.md` 定义。
 - 不在此文件定义执行顺序或状态机规则；执行闭环由 `task-state-machine.md` 和 `task-execution.md` 定义。
 - 如果基线在任务期间过期，先更新当前 Baseline，再继续执行。
-- 本实例必须由 `current-runtime-context.md.project_execution_baseline_file` 指向，并在 `checkpoint-runtime.md.project_execution_baseline_status` 中记录 `current | stale | missing | invalidated`。
+- 本实例必须由 `current-runtime-context.md.project_execution_baseline_file` 指向，并在 `current-runtime-context.md.project_execution_baseline_status` 中记录 `current | stale | missing | invalidated`。
 - Runtime 恢复必须读取当前期次 Baseline 实例；不得从本 Skill 静态模板恢复项目环境事实。
 
 ## 恢复与失效规则
@@ -41,7 +41,7 @@ project_execution_baseline_missing_or_stale
 -> rerun_recovery_consistency_gate
 ```
 
-Baseline 未恢复为 `current` 前不得继续实现。依赖相关任务必须确保 Baseline 的 package manager、lockfile、版本与政策事实同 Runtime Context、Checkpoint 和 Active Task 依赖字段一致。
+Baseline 未恢复为 `current` 前不得继续实现。依赖相关任务必须确保 Baseline 的 package manager、lockfile、版本与政策事实同 Runtime Context 和 Active Task 依赖字段一致。
 
 ## Baseline: <date> <plan-name>
 

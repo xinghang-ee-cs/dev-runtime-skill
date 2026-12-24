@@ -440,6 +440,83 @@ def write_long_readiness_receipt(
 
 
 class TestingRuntimeValidatorTests(unittest.TestCase):
+    @staticmethod
+    def make_compact(root):
+        def take(name):
+            path = root / name
+            text = path.read_text(encoding="utf-8").replace("test-runtime-state.md#", "test-state.json#")
+            path.unlink()
+            return text
+
+        obj = {}
+        for entry in entries(take("test-runtime-state.md")):
+            parent = obj
+            for key in entry.path[:-1]:
+                parent = parent[key]
+            parent[entry.path[-1]] = {"[]": [], "false": False, "null": None}.get(
+                entry.value, entry.value or {}
+            )
+        obj["business_journey_matrix_ref"] = "test-plan.md"
+        (root / "test-state.json").write_text(json.dumps(obj), encoding="utf-8")
+        (root / "test-plan.md").write_text(take("business-journey-test-matrix.md"), encoding="utf-8")
+        (root / "test-issues.md").write_text(take("change-triage.md"), encoding="utf-8")
+        body = "## results\n" + take("test-validation-results.md") + "\n## evidence\n" + take("test-evidence-index.md")
+        if (root / "test-execution-events.md").exists():
+            body += "\n## events\n" + take("test-execution-events.md")
+        (root / "test-results.md").write_text(body, encoding="utf-8")
+
+    def test_compact_final_closure(self):
+        for deployed in (False, True):
+            with self.subTest(deployed=deployed):
+                result = self.run_validator(
+                    state("known", "deploy-1", "config-1") if deployed else state(),
+                    extra_files=self.final_files(cloud_required=deployed),
+                    expect_final=True, compact_layout=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_compact_intake_and_release(self):
+        intake = self.run_validator(state().replace("current_phase: manual_testing", "current_phase: test_intake"),
+                                    extra_files=self.final_files(), compact_layout=True, advance_stage="intake")
+        self.assertEqual(intake.returncode, 0, intake.stderr)
+        snapshot = release_handoff("deploy-1", "config-1").replace(
+            "test-runtime-state.md", "test-state.json"
+        ).replace("business-journey-test-matrix.md", "test-plan.md")
+        result = self.run_validator(
+            state("known", "deploy-1", "config-1", "current", identity_digest("deploy-1", "config-1")),
+            snapshot, extra_files=self.final_files(cloud_required=True), compact_layout=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_compact_preserves_blockers(self):
+        for reason in ("evidence", "finding", "gap"):
+            files = self.final_files(gap="[FLOW-1]" if reason == "gap" else "[]")
+            if reason == "finding":
+                files["change-triage.md"] = "finding_id: BUG-1\nfinding_status: open\n"
+            result = self.run_validator(state(), extra_files=files, compact_layout=True,
+                                        mutate_evidence_after_freeze=reason == "evidence", expect_final=True)
+            self.assertNotEqual(result.returncode, 0, reason)
+
+    def test_compact_candidates_and_resume(self):
+        for interrupted in (False, True):
+            files = self.final_files()
+            for item, kind, dep in [("A", "case", "TEST-LOCAL-1"), ("B", "manual_op", "TEST-LOCAL-1"),
+                                    ("C", "case", "A"), ("D", "deployed_e2e", "TEST-LOCAL-1")]:
+                status = "in_progress" if interrupted and item == "A" else "pending"
+                files["test-validation-results.md"] += (
+                    f"\n```yaml\nitem_id: {item}\nitem_type: {kind}\nstatus: {status}\n"
+                    f"environment: local\nenvironment_revision_ref: not_applicable\ndepends_on: [{dep}]\n```\n"
+                )
+            result = self.run_validator(state(), extra_files=files, compact_layout=True, worklist=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            groups = json.loads(result.stdout)
+            self.assertEqual(groups["automatic"], [] if interrupted else ["A"])
+            self.assertEqual(groups["manual"], [] if interrupted else ["B"])
+            self.assertEqual(groups["reconcile"], ["A"] if interrupted else [])
+            self.assertIn("C", groups["waiting"])
+            self.assertIn("D", groups["waiting"])
+            self.assertEqual(groups["evidence_refs"]["TEST-LOCAL-1"], ["EVIDENCE-LOCAL-1"])
+
     def run_validator(
         self,
         state_body: str,
@@ -456,6 +533,8 @@ class TestingRuntimeValidatorTests(unittest.TestCase):
         advance_stage: str | None = None,
         sibling_long_runtime: bool = False,
         print_system_risk: bool = False,
+        compact_layout: bool = False,
+        worklist: bool = False,
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary)
@@ -553,7 +632,7 @@ evidence: [machine-execution-receipts/VALIDATION-1.json]
                 return runtime / name
 
             for name, body in base_files.items():
-                fixture_path(name).write_text(body, encoding="utf-8")
+                fixture_path(name).write_bytes(body.encode("utf-8"))
             if release_body is not None:
                 release_body = re.sub(
                     r"(?m)^snapshot_digest:\s*\S+",
@@ -592,7 +671,7 @@ evidence: [machine-execution-receipts/VALIDATION-1.json]
                 if sibling_long_runtime and name == "business-journey-test-matrix.md":
                     body = body.replace("testing-handoff.md", "../long-runtime/testing-handoff.md")
                 fixture_path(name).parent.mkdir(parents=True, exist_ok=True)
-                fixture_path(name).write_text(body, encoding="utf-8")
+                fixture_path(name).write_bytes(body.encode("utf-8"))
             write_long_readiness_receipt(long_runtime, planning_handoff_path)
             if long_receipt_schema is not None:
                 long_receipt_path = long_runtime / "long-readiness-receipt.json"
@@ -672,7 +751,11 @@ evidence: [machine-execution-receipts/VALIDATION-1.json]
                     },
                     transition_allowed=testing_transition_allowed,
                 )
+            if compact_layout:
+                self.make_compact(runtime)
             command = [sys.executable, str(VALIDATOR), str(runtime)]
+            if worklist:
+                command.append("--worklist")
             if advance_stage:
                 command.extend(["--advance-workflow", advance_stage])
             if expect_final:

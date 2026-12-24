@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -205,6 +206,21 @@ class RuntimeSkillsTests(unittest.TestCase):
             self.project / ".agents/skills/example-skill/SKILL.md"
         ).read_text(encoding="utf-8")
         self.assertIn("second", content)
+
+    def test_preview_sync_keeps_new_skills_when_latest_is_older(self) -> None:
+        self.assertEqual(self.install(), 0)
+        path = self.project / "runtime-skills.lock.json"
+        lock = json.loads(path.read_bytes())
+        lock["source"]["release"] = "v1.4.0"
+        path.write_text(json.dumps(lock), encoding="utf-8")
+        before = path.read_bytes()
+        bundle = runtime.local_source(self.source)
+        bundle.manifest.update(release_version="1.2.0", skills={})
+        with patch.object(runtime, "remote_source", return_value=bundle):
+            self.assertEqual(runtime.main(["sync", "--project", str(self.project)]), 0)
+            self.assertEqual(runtime.main(["status", "--project", str(self.project), "--check-remote"]), 0)
+            self.assertNotEqual(runtime.main(["update", "--project", str(self.project), "--release", "v1.2.0"]), 0)
+        self.assertEqual(path.read_bytes(), before)
 
     def test_active_phase_pin_blocks_update(self) -> None:
         self.assertEqual(self.install(), 0)

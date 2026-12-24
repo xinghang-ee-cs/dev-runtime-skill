@@ -24,59 +24,9 @@ confirm_dependency_governance
 confirm_task_generation_inputs
 ```
 
-## 2. 固定逻辑阶段与启动顺序
+## 2. 顺序
 
-现有 Preflight 只分为以下三个逻辑阶段，不创建第二套 Preflight：
-
-```text
-Planning Handoff Intake
--> Runtime Bootstrap
--> Remaining Preflight Gates
-```
-
-固定启动顺序：
-
-```text
-load_skill
--> read 00-runtime-priority-rules.md
--> read context-lifecycle.md
--> run Planning Handoff Intake Gate
--> confirm handoff_type = execution_ready
--> confirm requires_execution_handoff = true
--> classify initial or incremental handoff
--> validate planning baseline and active change revisions
--> validate incremental execution contract and queue exclusivity
--> confirm formal execution and acceptance record files exist
--> confirm Source of Truth
--> load execution_constraints
--> load execution_prerequisite_readiness
--> confirm before_long_status = passed and unresolved_before_long = []
--> create Phase Runtime Directory
--> instantiate current-runtime-context.md
--> instantiate checkpoint-runtime.md
--> instantiate required Runtime State files
--> inspect project environment
--> confirm package manager / lockfile / runtime / framework / existing modules
--> write Phase Runtime Directory/project-execution-baseline.md
--> mark project_execution_baseline_status = current
--> write project_execution_baseline_file pointer into current-runtime-context.md
--> sync checkpoint-runtime.md
--> continue remaining Preflight Gates
--> run Capability Gate if applicable
--> run Implementation Placement Gate
--> run Implementation Contract Completeness Intake
--> run Dependency Governance Gate if applicable
--> confirm task generation inputs
--> generate task.md
--> validate Runtime Context
--> explicitly open execution_gate
--> enter task-execution.md
-```
-
-```text
-Planning Handoff Intake passed != full Preflight passed
-Runtime Bootstrap completed != execution_gate_open
-```
+先校验 Handoff，再初始化或恢复当前期次，最后检查适用合同与任务输入。所有适用项通过才打开执行门禁。
 
 ## 3. Planning Handoff Intake Gate
 
@@ -116,7 +66,7 @@ Runtime Bootstrap completed != execution_gate_open
 - `handoff_role_mapping` 可解析。
 - `execution_constraints` 存在且语义完整。
 - `execution_prerequisite_readiness` 存在，只引用 Planning 09/10/12 的真实合同与 DEP；`before_long_status: passed`、`unresolved_before_long: []`，证据引用不包含秘密值。
-- 存在 UI TASK 时，`frontend_experience_binding.applicable: true`，`UI/UX Design` role 的真实路径可读，05 Manifest、13 TASK binding 与 Handoff 的 Prompt/PAGE/UI-MOD/UX-SCN/ASSET revision、TEST refs 一致，并按 `frontend-experience-execution.md` 通过 Frontend Contract Intake Gate。
+- 存在 UI TASK 时，`frontend_experience_binding.applicable: true`，`UI/UX Design` role 的真实路径可读，05 Manifest、13 TASK binding 与 Handoff 的 Prompt/PAGE/UI-MOD/UX-SCN/ASSET revision、TEST refs 一致，并按 `<ui-ux-implementation>/references/frontend-experience-execution.md` 通过 Frontend Contract Intake Gate。
 - 不存在阻断执行的 P0 `blocking_open`。
 - 当前任务可追溯到正式 Planning 文档。
 
@@ -153,24 +103,22 @@ Planning Handoff Intake Gate 通过后，按以下顺序启动当前期次 Runti
 ```text
 create Phase Runtime Directory
 -> instantiate current-runtime-context.md
--> instantiate checkpoint-runtime.md
 -> instantiate required Runtime State files
--> inspect project environment
+-> read shared project environment and verify affected facts
 -> confirm package manager / lockfile / runtime / framework / existing modules / delivery units
 -> derive Required Validation Matrix from actual delivery topology and execution paths
 -> write current phase project-execution-baseline.md
 -> mark project_execution_baseline_status = current
 -> write project_execution_baseline_file pointer into current-runtime-context.md
--> sync checkpoint-runtime.md
 ```
 
-环境检查必须覆盖：
+按本期范围读取公共索引并核对适用项，缺失时由 project-environment 补充，不连接线上环境。
 
 - 项目结构、模块边界、路由、前后端拆分、legacy 边界。
 - 本地外部工具、数据库与 schema/ORM 工具、测试命令、开发/测试共享库、云端生产环境信息。
 - 当前工作区状态与不可回退的本地改动。
 - 清单对应的代码区域、已有实现、明显缺口和风险。
-- 外部能力适用时的环境变量、网络、回调、额度、限流和计费约束。
+- 外部能力适用时的配置键名、网络、回调、额度、限流和计费约束。
 - 项目现有包管理器、lockfile、Runtime/框架版本、现有模块与依赖政策。
 - 本次改变或被改变范围依赖的全部交付单元，以及各自真实 build/package/direct-source、artifact/load、start、readiness、minimum smoke 和 cleanup 入口。
 - Planning Test and Acceptance Plan 中每项 P0/P1 本地业务/E2E TEST 的自动化等级和环境要求；可安全自动化且属于 Long 的项映射到 Required Validation Matrix，人工/真机/真实外部环境项精确进入 `manual_required`，不得两边都遗漏。
@@ -242,7 +190,7 @@ Capability Gate if applicable
 - Capability Registry 已登记相关 CAP-ID。
 - 官方 SoT、SDK/API/OpenAPI/MCP 版本、鉴权、请求结构、响应结构、错误码来源已确认。
 - Evidence Gate 已通过，或明确标注不适用。
-- 最小真实调用验证已有证据，或在 planning 层标记为 BLOCKER 且不得执行 implementation。
+- 先确认绑定目标、验证方法、权限和环境。实现后核对实际绑定与适用的最小调用证据。外部或云端验证交 Testing，不能替代本期必验项。
 - 降级策略和人工介入策略已定义。
 - Mock 只能作为测试替身，不得作为生产真实能力验收证据。
 
@@ -328,16 +276,15 @@ dependency_governance_status = blocked
 -> DO_NOT_IMPLEMENT
 ```
 
-`dependency_governance_status` 必须同步到 Preflight Result、Runtime Context、Checkpoint、Project Execution Baseline 与 Active Task；`pending` 或 `blocked` 均不得打开 execution gate。
+`dependency_governance_status` 必须同步到 Preflight Result、Runtime Context、Project Execution Baseline 与 Active Task；`pending` 或 `blocked` 均不得打开 execution gate。
 
 ## 9. Task Generation 输入检查
 
 检查 task generation 输入：
 
-- `delegation-rules.md` 可读。
+- 涉及共享或并行才读 `system-topology.md`，获准委派才读 `delegation-rules.md`。
 - `task-state-machine.md` 可读。
 - `context-lifecycle.md` 可读。
-- `system-topology.md` 可读。
 - Source of Truth 可派生 `task.md`。
 - Handoff 的 `incremental_execution_contract` 可唯一解析；完整 Source of Truth 只提供合同视图，不自动成为执行队列。
 - 只有 `execute_only`、`resume_only`、`reexecute_affected_part` 可形成可执行 Runtime Task；`context_only`、`completed_locked`、`cancelled` 必须保持不可执行。
@@ -371,7 +318,7 @@ capability_evidence_gate_blocked -> STOP
 external_capability_version_unclear -> STOP
 external_capability_auth_unclear -> STOP
 external_capability_contract_unclear -> STOP
-external_capability_real_validation_missing -> STOP
+external_capability_verification_plan_missing -> STOP
 missing_environment_baseline -> STOP
 missing_required_validation_matrix -> STOP
 incomplete_required_validation_matrix -> STOP
@@ -394,7 +341,6 @@ phase_runtime_directory_created
 runtime_state_instantiated
 project_execution_baseline_status_current
 project_execution_baseline_pointer_written
-checkpoint_runtime_synced
 upstream_plan_ready
 capability_handoff_passed_or_not_applicable
 implementation_contract_inputs_complete

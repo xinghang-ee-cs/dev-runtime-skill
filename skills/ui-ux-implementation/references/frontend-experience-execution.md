@@ -77,7 +77,7 @@ Runtime 不复制 Prompt 正文、页面合同、状态迁移表或图片内容�
 
 ## 4. Per-Task Frontend Binding Gate
 
-每个 UI Runtime Task 的 Static Task Definition 必须包含：
+每个 UI 任务只存精确合同引用，执行时从该引用和已确认 05、13 解析下列字段，不在 task.md 重抄：
 
 ```yaml
 frontend_contract_binding_source: <13 TASK anchor>
@@ -102,6 +102,8 @@ frontend_contract_status: <passed | blocked | not_applicable>
 缺少任一项时当前 TASK `BLOCKED`；不得以“按设计实现”或复制 Handoff 顶层字段替代 TASK 级绑定。
 
 ## 5. Implementation Rules
+
+执行前按 [Agent 适配](agent-adaptation.md) 核实读图、编辑与实测能力。工具缺失只说明当前验证受限，先尝试适用的现有工具，必要时交接。若实际合同或资产有效性无法核验，暂停受影响部分，不能以换 Agent 为由放宽要求。
 
 Long 必须：
 

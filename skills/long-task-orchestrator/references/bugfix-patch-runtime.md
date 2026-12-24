@@ -1,6 +1,6 @@
 # Bugfix Patch Runtime
 
-本模式用于 `bugfix-case/v1` 已完成诊断且 Change Triage 为 `implementation_defect -> fix_in_execution` 的快速补丁。它可以处理已发布或已关闭期次，不要求恢复一个活动 Planning Runtime，也不要求至少四个实现单元。
+本模式用于 `bugfix-case/v1` 已完成诊断且 Change Triage 为 `implementation_defect -> fix_in_execution` 的快速补丁。它可以处理已发布或已关闭期次，不要求恢复一个活动 Planning Runtime。
 
 ## Intake
 

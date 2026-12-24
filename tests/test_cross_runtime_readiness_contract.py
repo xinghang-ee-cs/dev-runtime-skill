@@ -114,7 +114,7 @@ class CrossRuntimeReadinessContractTests(unittest.TestCase):
 
         self.assertEqual(planning.count("DEP 格式："), 1)
         self.assertEqual(planning.count("database_persistence_contract:"), 1)
-        self.assertEqual(testing.count("## business-journey-test-matrix.md 格式"), 1)
+        self.assertEqual(testing.count("## test-plan.md 格式"), 1)
         self.assertEqual(testing.count("## release-handoff.md 格式"), 1)
         self.assertEqual(testing.count("## Deployment Revision Reconciliation Gate"), 1)
         self.assertEqual(long.count("required_validation_matrix:"), 1)
@@ -141,9 +141,7 @@ class CrossRuntimeReadinessContractTests(unittest.TestCase):
         self.assertIn("unresolved_before_long: []", handoff)
 
     def test_operational_profile_is_reused_without_polluting_discovery(self) -> None:
-        formats = read(
-            "skills/planning-layer-runtime/references/04-planning-format-spec.md"
-        )
+        formats = read("skills/project-environment/references/project-profile.md")
         interaction = read(
             "skills/planning-layer-runtime/references/07-planning-conversation-runtime.md"
         )
@@ -192,7 +190,7 @@ class CrossRuntimeReadinessContractTests(unittest.TestCase):
         core = read("skills/testing-layer-runtime/references/01-test-runtime-core.md")
         writeback = read("skills/testing-layer-runtime/references/05-test-writeback.md")
 
-        self.assertIn("business-journey-test-matrix.md", core)
+        self.assertIn("test-plan.md", core)
         self.assertIn("每个适用 P0/P1 FLOW", core)
         self.assertIn("本地业务/E2E", core)
         self.assertIn("云端业务/E2E", core)
@@ -200,7 +198,7 @@ class CrossRuntimeReadinessContractTests(unittest.TestCase):
         self.assertIn("受当前变更影响", core)
         self.assertIn("exact deployed revision", core)
         self.assertIn("不保存测试项正式状态", writeback)
-        self.assertIn("test-validation-results.md", writeback)
+        self.assertIn("test-results.md", writeback)
         self.assertIn("单元测试、组件测试、接口片段", core)
         self.assertIn("不能独立关闭 FLOW", core)
 
@@ -229,12 +227,13 @@ class CrossRuntimeReadinessContractTests(unittest.TestCase):
         )
         writeback = read("skills/testing-layer-runtime/references/05-test-writeback.md")
 
-        self.assertIn("current_deployment_revision:", writeback)
-        self.assertIn("identity_mode:", writeback)
-        self.assertIn("component_revisions:", writeback)
+        state = json.loads(writeback.split("```json", 1)[1].split("```", 1)[0])
+        self.assertEqual(state["business_journey_matrix_ref"], "test-plan.md")
+        self.assertIn("identity_mode", state["current_deployment_revision"])
+        self.assertIn("component_revisions", state["current_deployment_revision"])
         self.assertIn("deployment_set_digest", writeback)
         self.assertIn(
-            "deployment_revision_ref: test-runtime-state.md#current_deployment_revision",
+            "deployment_revision_ref: test-state.json#current_deployment_revision",
             writeback,
         )
         self.assertIn("environment_revision_ref:", writeback)

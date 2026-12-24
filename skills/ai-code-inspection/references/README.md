@@ -39,7 +39,7 @@
 
 ## 环境与 Profile
 
-1. 从项目根目录 `.runtime/ai-code-inspection/` 读取环境档案和运行状态；缺失时从 `../assets/runtime-templates/` 按当前任务需要初始化。
+1. 读取公共 `.runtime/project-environment/project.md`，从 `.runtime/ai-code-inspection/` 读取运行状态。仅初始化检查状态。
 2. 先加载当前场景需要的通用 Step reference。
 3. 根据当前范围涉及的组件、语言、框架、测试、持久化和契约工具，只加载 `profiles/` 中匹配的附加规则。
 4. 没有匹配 Profile 时仍执行通用 Step，并报告专用 Profile 未覆盖，不猜测框架规则。

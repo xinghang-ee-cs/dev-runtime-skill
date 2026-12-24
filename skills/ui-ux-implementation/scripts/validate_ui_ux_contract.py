@@ -29,10 +29,12 @@ def read_text(path: Path, result: ValidationResult) -> str:
         result.errors.append(f"file does not exist: {path}")
         return ""
     try:
-        return path.read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
         result.errors.append(f"file is not UTF-8: {path}")
-        return ""
+    except OSError:
+        result.errors.append(f"cannot read file: {path}")
+    return ""
 
 
 def extract_yaml_mapping_value(text: str, key: str) -> str | None:
@@ -317,6 +319,20 @@ def validate_assets(text: str, manifest: str, result: ValidationResult) -> dict[
             ],
             result,
         )
+        # Presence of a generated image alone cannot stand in for user approval.
+        for key in ("source", "asset_path_or_url", "user_confirmation_ref", "confirmed_at"):
+            values = re.findall(rf"(?m)^[ \t]*{key}:[ \t]*([^\r\n]*)$", block)
+            value = values[0].split(" #", 1)[0].strip().strip("'\"").strip() if values else ""
+            result.require(
+                len(values) == 1 and not value.startswith("#")
+                and value.lower() not in {"", "null", "~", "none", "not_applicable", "[]", "{}", "false"},
+                f"{asset_id}: expected one concrete {key}",
+            )
+            if key == "source":
+                result.require(
+                    value in {"user_provided", "user_generated", "agent_generated", "external_reference"},
+                    f"{asset_id}: unsupported asset source",
+                )
         result.require(
             re.search(r"(?m)^\s*asset_status:\s*visual_confirmed\s*$", block) is not None,
             f"{asset_id}: manifest-confirmed asset must be visual_confirmed",
@@ -556,7 +572,8 @@ def main() -> int:
     args = parse_args()
     result = ValidationResult()
     design_text = read_text(args.design_doc, result)
-    if not design_text:
+    if not design_text.strip():
+        result.errors.append("design document must not be empty")
         return report(result)
 
     for heading in [
@@ -606,12 +623,14 @@ def main() -> int:
 
     if args.task_doc:
         task_text = read_text(args.task_doc, result)
-        if task_text:
+        result.require(bool(task_text.strip()), "task document must not be empty")
+        if task_text.strip():
             validate_task_doc(task_text, manifest, expected_refs, manifest_test_ids, result)
 
     if args.handoff:
         handoff_text = read_text(args.handoff, result)
-        if handoff_text:
+        result.require(bool(handoff_text.strip()), "handoff must not be empty")
+        if handoff_text.strip():
             validate_handoff(handoff_text, manifest, expected_refs, manifest_test_ids, result)
 
     if args.project_root:

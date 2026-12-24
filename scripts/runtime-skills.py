@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Iterator, Sequence
 
 
-TOOL_VERSION = "0.1.1"
+TOOL_VERSION = "0.1.2"
 SUPPORTED_SCHEMA_VERSION = 1
 MANIFEST_NAME = "skills-manifest.json"
 LOCK_NAME = "runtime-skills.lock.json"
@@ -726,6 +726,17 @@ def command_verify(args: argparse.Namespace) -> int:
     return 0
 
 
+def newer_locked_release(lock: dict[str, Any], bundle: SourceBundle) -> bool:
+    """Latest stable can predate a project's explicitly installed preview."""
+    tag = str(lock["source"]["release"])
+    if not tag.startswith("v") or not SEMVER_RE.fullmatch(tag[1:]):
+        return False
+    if version_change(tag[1:], bundle.manifest["release_version"]) != "downgrade":
+        return False
+    print(f"Keeping {tag}: latest stable {bundle.ref} is older.")
+    return True
+
+
 def print_version_status(lock: dict[str, Any], bundle: SourceBundle) -> dict[str, str]:
     source_versions(bundle, list(lock["skills"]))
     changes = changes_against_source(lock, bundle)
@@ -771,6 +782,8 @@ def command_status(args: argparse.Namespace, script_path: Path) -> int:
             default_remote=True,
         ) as bundle:
             print(f"Latest stable release: {bundle.ref}")
+            if newer_locked_release(lock, bundle):
+                return 0
             changes = print_version_status(lock, bundle)
     except RuntimeSkillsError as exc:
         print(f"Remote status: unavailable ({exc})")
@@ -852,6 +865,8 @@ def update_from_bundle(
         script_path=script_path,
         default_remote=True,
     ) as bundle:
+        if automatic and requested_release == "latest" and newer_locked_release(lock, bundle):
+            return 0
         source_versions(bundle, list(lock["skills"]))
         changes = changes_against_source(lock, bundle)
         level = highest_change(changes)

@@ -115,6 +115,86 @@ def read(path: Path, result: Result) -> str:
     return body
 
 
+LEGACY_SECTIONS = {
+    "results": "test-validation-results.md",
+    "evidence": "test-evidence-index.md",
+    "events": "test-execution-events.md",
+}
+
+
+def compact(root: Path) -> bool:
+    return (root / "test-state.json").exists()
+
+
+def deployment_ref(root: Path) -> str:
+    name = "test-state.json" if compact(root) else "test-runtime-state.md"
+    return name + "#current_deployment_revision"
+
+
+def read_state(root: Path, result: Result) -> list[Entry]:
+    """Read one layout per epoch. Preserve JSON paths without YAML interpolation."""
+    if not compact(root):
+        if any((root / name).exists() for name in ("test-results.md", "test-issues.md", "test-plan.md")):
+            result.errors.append("missing test-state.json or mixed Testing Runtime layouts")
+            return []
+        legacy_state = entries(read(root / "test-runtime-state.md", result))
+        if not legacy_state:
+            result.errors.append("empty test-runtime-state.md")
+        return legacy_state
+    legacy = (*LEGACY_SECTIONS.values(), "test-runtime-state.md",
+              "business-journey-test-matrix.md", "change-triage.md")
+    if any((root / name).exists() for name in legacy):
+        result.errors.append("mixed Testing Runtime layouts; restore one coherent epoch")
+        return []
+
+    def unique(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"duplicate state key: {key}")
+            obj[key] = value
+        return obj
+
+    parsed: list[Entry] = []
+
+    def visit(value, path):
+        if isinstance(value, (dict, list)):
+            if path:
+                parsed.append(Entry(path, "[]" if value == [] else "", len(parsed) + 1))
+            children = value.items() if isinstance(value, dict) else (
+                (f"[{i}]", child) for i, child in enumerate(value)
+            )
+            for key, child in children:
+                visit(child, path + (key,))
+        else:
+            scalar = value if isinstance(value, str) else json.dumps(value, allow_nan=False)
+            parsed.append(Entry(path, scalar, len(parsed) + 1))
+
+    try:
+        data = json.loads((root / "test-state.json").read_text(encoding="utf-8"),
+                          object_pairs_hook=unique)
+        if not isinstance(data, dict) or data.get("business_journey_matrix_ref") != "test-plan.md":
+            raise ValueError("expected an object referencing test-plan.md")
+        visit(data, ())
+    except (OSError, ValueError, RecursionError) as exc:
+        result.errors.append(f"invalid test-state.json: {exc}")
+        return []
+    return parsed
+
+
+def read_section(root: Path, section: str, result: Result) -> str:
+    if not compact(root):
+        return read(root / LEGACY_SECTIONS[section], result)
+    text = read(root / "test-results.md", result)
+    parts = re.split(r"^## (results|evidence|events)[ \t]*$", text, flags=re.M)
+    headings = parts[1::2]
+    if headings not in (["results", "evidence"], ["results", "evidence", "events"]) or parts[0].strip():
+        result.errors.append("test-results.md requires ## results, ## evidence and optional ## events in order")
+        return ""
+    sections = dict(zip(headings, parts[2::2]))
+    return sections.get(section, "")
+
+
 def validate_yaml_subset(text: str, result: Result, label: str) -> None:
     for line_number, line in enumerate(text.splitlines(), start=1):
         mapping = LIST_MAPPING_KEY.match(line) or MAPPING_KEY.match(line)
@@ -1293,7 +1373,7 @@ def validate_system_risk_coverage(
                 ("revision_kind", state_identity["revision_kind"]),
                 ("revision", state_identity["revision"]),
                 ("deployment_identity_digest", state_identity["identity_digest"]),
-                ("deployment_identity_ref", "test-runtime-state.md#current_deployment_revision"),
+                ("deployment_identity_ref", deployment_ref(runtime_directory)),
             ):
                 result.require(value_at(parsed, prefix + (field_name,)) == expected, f"{evidence_ref}: system risk deployment identity mismatch: {field_name}")
             if state_identity.get("identity_mode") == "component_set":
@@ -1331,7 +1411,7 @@ def validate_system_risk_coverage(
             result.require(value_at(parsed, prefix + ("status",)) in PASS_STATUSES, f"{item_ref}: system risk result is not verified")
             result.require(value_at(parsed, prefix + ("writeback_status",)) == "updated" and value_at(parsed, prefix + ("depends_on_check",)) == "passed", f"{item_ref}: system risk result is not durably completed")
             result.require(check_id in list_at(parsed, prefix + ("covers",)), f"{item_ref}: system risk result does not cover {check_id}")
-            result.require(value_at(parsed, prefix + ("environment_revision_ref",)) == ("test-runtime-state.md#current_deployment_revision" if deployed else "not_applicable"), f"{item_ref}: system risk result environment identity mismatch")
+            result.require(value_at(parsed, prefix + ("environment_revision_ref",)) == (deployment_ref(runtime_directory) if deployed else "not_applicable"), f"{item_ref}: system risk result environment identity mismatch")
             if value_at(parsed, prefix + ("status",)) == "reused_from_long":
                 source_id = value_at(parsed, prefix + ("source_validation_id",))
                 result.require(not deployed and source_id in planning.get("long_compatible_validation_ids", set()) and source_id in planning.get("long_effective_validation_ids", set()) and value_at(parsed, prefix + ("evidence_reuse",)) == "true", f"{item_ref}: system risk reuse is not a current Long validation")
@@ -1480,7 +1560,7 @@ def validate_final_closure(
     )
     result.require(
         value_at(matrix, ("deployment_revision_ref",))
-        == "test-runtime-state.md#current_deployment_revision",
+        == deployment_ref(runtime_directory),
         "business journey matrix deployment_revision_ref is invalid",
     )
 
@@ -1634,9 +1714,9 @@ def validate_final_closure(
             "required deployed E2E closure requires a known deployment identity",
         )
 
-    results_text = read(runtime_directory / "test-validation-results.md", result)
+    results_text = read_section(runtime_directory, "results", result)
     result_records = testing_result_records(results_text, result) if results_text else {}
-    evidence_text = read(runtime_directory / "test-evidence-index.md", result)
+    evidence_text = read_section(runtime_directory, "evidence", result)
     evidence = evidence_records(evidence_text, result) if evidence_text else {}
     required_result_refs.update(validate_system_risk_coverage(
         runtime_directory, matrix, state_identity, planning, result_records, evidence, result
@@ -1696,7 +1776,7 @@ def validate_final_closure(
             if is_cloud:
                 result.require(
                     value_at(parsed, prefix + ("environment_revision_ref",))
-                    == "test-runtime-state.md#current_deployment_revision",
+                    == deployment_ref(runtime_directory),
                     f"{item_ref}: deployed E2E result is not bound to current deployment identity",
                 )
             evidence_refs = list_at(parsed, prefix + ("evidence_refs",))
@@ -1762,7 +1842,7 @@ def validate_final_closure(
                             evidence_parsed,
                             evidence_prefix + ("deployment_identity_ref",),
                         )
-                        == "test-runtime-state.md#current_deployment_revision",
+                        == deployment_ref(runtime_directory),
                         f"{evidence_ref}: cloud evidence is not bound to current deployment identity",
                     )
                     result.require(
@@ -1793,7 +1873,7 @@ def validate_final_closure(
                         f"{evidence_ref}: local evidence deployment identity must be not_applicable",
                     )
 
-    triage_text = read(runtime_directory / "change-triage.md", result)
+    triage_text = read(runtime_directory / ("test-issues.md" if compact(runtime_directory) else "change-triage.md"), result)
     if triage_text:
         for parsed, prefix in checked_records(triage_text, "finding_id", result, "finding"):
             finding_id = value_at(parsed, prefix + ("finding_id",))
@@ -1877,7 +1957,6 @@ def validate_final_closure(
 
 def validate_release_handoff(
     runtime_directory: Path,
-    state_text: str,
     state_entries: list[Entry],
     state_identity: dict[str, object],
     planning: dict[str, object],
@@ -2032,8 +2111,8 @@ def validate_release_handoff(
         result_records: dict[str, tuple[list[Entry], tuple[str, ...]]] = {}
         evidence: dict[str, tuple[list[Entry], tuple[str, ...]]] = {}
         if expected_dependencies:
-            results_text = read(runtime_directory / "test-validation-results.md", result)
-            evidence_text = read(runtime_directory / "test-evidence-index.md", result)
+            results_text = read_section(runtime_directory, "results", result)
+            evidence_text = read_section(runtime_directory, "evidence", result)
             result_records = testing_result_records(results_text, result) if results_text else {}
             evidence = evidence_records(evidence_text, result) if evidence_text else {}
         computed_unresolved: set[str] = set()
@@ -2207,11 +2286,9 @@ def validate_runtime(
     require_workflow: bool = True,
 ) -> Result:
     result = Result()
-    state_path = runtime_directory / "test-runtime-state.md"
-    state_text = read(state_path, result)
-    if not state_text:
+    parsed = read_state(runtime_directory, result)
+    if not parsed:
         return result
-    parsed = entries(state_text)
     for path, lines in duplicate_paths(parsed):
         result.errors.append(f"duplicate test runtime key {'.'.join(path)} at lines {lines}")
 
@@ -2305,7 +2382,7 @@ def validate_runtime(
             "completed deployment reconciliation requires completed_at",
         )
         result.require(candidate_identity == current_identity, "completed deployment reconciliation candidate identity does not match current identity")
-        events_text = read(runtime_directory / "test-execution-events.md", result)
+        events_text = read_section(runtime_directory, "events", result)
         event_records = anchored_records(events_text, "event_type") if events_text else []
         transition_id = value_at(parsed, reconciliation_prefix + ("transition_id",))
         matching_events = {
@@ -2319,8 +2396,8 @@ def validate_runtime(
             "completed deployment reconciliation lacks durable start/completion events",
         )
         evidence_path = runtime_directory / "test-evidence-index.md"
-        if evidence_path.is_file():
-            evidence_text = read(evidence_path, result)
+        if compact(runtime_directory) or evidence_path.is_file():
+            evidence_text = read_section(runtime_directory, "evidence", result)
             evidence = evidence_records(evidence_text, result) if evidence_text else {}
             transition_id = value_at(parsed, reconciliation_prefix + ("transition_id",))
             from_identity = identity(parsed, reconciliation_prefix + ("from_identity",))
@@ -2379,7 +2456,7 @@ def validate_runtime(
     if current_identity["status"] == "unknown":
         result.require(overall_status == "blocked", "unknown deployment identity requires overall_status: blocked")
 
-    validate_release_handoff(runtime_directory, state_text, parsed, current_identity, planning, result)
+    validate_release_handoff(runtime_directory, parsed, current_identity, planning, result)
     if expect_final or value_at(parsed, ("active_release_handoff", "status")) == "current":
         result.require(
             reconciliation_status not in {"in_progress", "blocked"},
@@ -2394,8 +2471,7 @@ def validate_runtime(
 def validate_testing_stage_gate(runtime_directory: Path, target: str) -> Result:
     if target == "intake":
         result = Result()
-        state_text = read(runtime_directory / "test-runtime-state.md", result)
-        parsed = entries(state_text) if state_text else []
+        parsed = read_state(runtime_directory, result)
         for path, lines in duplicate_paths(parsed):
             result.errors.append(
                 f"duplicate test runtime key {'.'.join(path)} at lines {lines}"
@@ -2443,8 +2519,7 @@ def validate_testing_stage_gate(runtime_directory: Path, target: str) -> Result:
         expect_final=target == "release_handoff",
         require_workflow=False,
     )
-    state_text = read(runtime_directory / "test-runtime-state.md", result)
-    parsed = entries(state_text) if state_text else []
+    parsed = read_state(runtime_directory, result)
     if target == "local_testing":
         ledger = read_ledger(runtime_directory)
         if isinstance(ledger, dict) and ledger.get("current_stage") == "release_handoff":
@@ -2487,6 +2562,51 @@ def validate_testing_stage_gate(runtime_directory: Path, target: str) -> Result:
     return result
 
 
+def worklist(root: Path, result: Result) -> dict:
+    """Derive a read-only index. Candidates still need authorization and evidence review."""
+    state = read_state(root, result)
+    records = testing_result_records(read_section(root, "results", result), result)
+    evidence = evidence_records(read_section(root, "evidence", result), result)
+    stage = TESTING_PHASE_TO_STAGE.get(value_at(state, ("current_phase",)))
+    environment = value_at(state, ("current_deployment_revision", "target_environment"))
+    index = {}
+    passed = set()
+    groups = {"automatic": [], "manual": [], "waiting": [], "reconcile": []}
+    for item, (parsed, prefix) in records.items():
+        refs = list_at(parsed, prefix + ("evidence_refs",))
+        index[item] = refs
+        status = value_at(parsed, prefix + ("status",))
+        if status in {"in_progress", "interrupted_pending_reconcile"}:
+            groups["reconcile"].append(item)
+        if status in PASS_STATUSES and refs and all(
+            ref in evidence and value_at(evidence[ref][0], evidence[ref][1] + ("valid",)) == "true"
+            for ref in refs
+        ) and value_at(parsed, prefix + ("writeback_status",)) == "updated":
+            passed.add(item)
+
+    paused = (groups["reconcile"] or value_at(state, ("overall_status",)) == "blocked"
+              or value_at(state, ("deployment_revision_reconciliation", "status")) in {"blocked", "in_progress"})
+    for item, (parsed, prefix) in records.items():
+        if value_at(parsed, prefix + ("status",)) != "pending":
+            continue
+        kind = value_at(parsed, prefix + ("item_type",))
+        target = value_at(parsed, prefix + ("environment",))
+        binding = value_at(parsed, prefix + ("environment_revision_ref",))
+        local = (stage == "local_testing" and target == "local" and binding == "not_applicable"
+                 and kind not in {"server_verification", "deployed_e2e"})
+        deployed = (stage == "cloud_testing" and environment == target and binding == deployment_ref(root)
+                    and value_at(state, ("current_deployment_revision", "status")) == "known")
+        deps = set(list_at(parsed, prefix + ("depends_on",)))
+        if (paused or not (local or deployed) or kind not in ITEM_TYPES or not deps <= passed
+                or list_at(parsed, prefix + ("blocked_by",)) or index[item]):
+            groups["waiting"].append(item)
+        elif kind in {"manual_op", "real_device"} or value_at(parsed, prefix + ("manual_required",)) == "true":
+            groups["manual"].append(item)
+        else:
+            groups["automatic"].append(item)
+    return {**groups, "evidence_refs": index}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("runtime_directory", type=Path)
@@ -2501,13 +2621,26 @@ def main() -> int:
         "--cycle-kind", choices=("initial", "retest", "deployment_revision"), default="initial"
     )
     parser.add_argument("--new-cycle", action="store_true")
+    parser.add_argument("--worklist", action="store_true", help="Print candidate IDs and evidence links without executing tests")
     args = parser.parse_args()
+    if args.worklist:
+        if args.advance_workflow or args.new_cycle or args.expect_final or args.print_release_snapshot_digest or args.print_system_risk_digest:
+            parser.error("--worklist is a separate read-only operation")
+        result = validate_runtime(args.runtime_directory)
+        if not result.errors:
+            groups = worklist(args.runtime_directory, result)
+        if result.errors:
+            for error in result.errors:
+                print(f"ERROR: {error}", file=sys.stderr)
+            return 1
+        print(json.dumps(groups, ensure_ascii=False, indent=2))
+        return 0
     if args.print_system_risk_digest:
         result = Result()
-        state_text = read(args.runtime_directory / "test-runtime-state.md", result)
+        parsed = read_state(args.runtime_directory, result)
         _, matrix = read_runtime_document(
             args.runtime_directory.resolve(),
-            value_at(entries(state_text), ("business_journey_matrix_ref",)),
+            value_at(parsed, ("business_journey_matrix_ref",)),
             "business_journey_matrix_ref", result,
         )
         if not path_present(matrix, ("system_risk_coverage",)):
@@ -2520,8 +2653,7 @@ def main() -> int:
         return 0
     if args.print_release_snapshot_digest:
         result = Result()
-        state_text = read(args.runtime_directory / "test-runtime-state.md", result)
-        parsed = entries(state_text) if state_text else []
+        parsed = read_state(args.runtime_directory, result)
         snapshot_ref = value_at(parsed, ("active_release_handoff", "snapshot_ref"))
         snapshot_path = resolve_runtime_ref(
             args.runtime_directory.resolve(), snapshot_ref, result,
@@ -2544,11 +2676,10 @@ def main() -> int:
             for error in result.errors:
                 print(f"- {error}", file=sys.stderr)
             return 1
-        state_text = (args.runtime_directory / "test-runtime-state.md").read_text(
-            encoding="utf-8"
-        )
-        runtime_id = value_at(entries(state_text), ("intake_binding", "current_test_epoch"))
-        state_entries = entries(state_text)
+        state_entries = read_state(args.runtime_directory, result)
+        if result.errors:
+            return 1
+        runtime_id = value_at(state_entries, ("intake_binding", "current_test_epoch"))
         deployment_digest = str(
             identity(state_entries, ("current_deployment_revision",)).get(
                 "identity_digest", "not_applicable"
@@ -2579,10 +2710,7 @@ def main() -> int:
         for error in result.errors:
             print(f"- {error}", file=sys.stderr)
         return 1
-    state_text = (args.runtime_directory / "test-runtime-state.md").read_text(
-        encoding="utf-8"
-    )
-    state_entries = entries(state_text)
+    state_entries = read_state(args.runtime_directory, result)
     release_status = value_at(state_entries, ("active_release_handoff", "status"))
     release_readiness = "not_generated"
     if release_status == "current":

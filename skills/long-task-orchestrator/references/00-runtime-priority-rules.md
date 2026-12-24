@@ -27,7 +27,7 @@ temporary_log != execution_record
 
 ```text
 long_running_execution -> recoverable_from_documents_only
-resume_after_context_compression -> reconstruct_from_sot_and_checkpoint
+resume_after_context_compression -> reconstruct_from_sot_and_current_context
 memory_only_resume -> forbidden
 ```
 
@@ -54,15 +54,10 @@ plan_deviation_affects_architecture_or_contract -> CURRENT_TASK_BLOCKED
 plan_deviation_affects_architecture_or_contract -> WRITE_BACK_UPSTREAM_FIRST
 plan_deviation_affects_architecture_or_contract -> WAIT_FOR_CONFIRMED_HANDOFF
 unconfirmed_public_semantic_assumption -> STOP
-explicitly_delegated_private_technical_detail -> RECORD_AGENT_DECISION
+
 ```
 
-`explicitly_delegated_private_technical_detail` 只有同时满足以下条件才成立：
-
-- Planning 参数状态为 `explicitly_delegated`。
-- 仅影响私有技术实现，不影响用户可见行为、API、数据、权限、状态或验收。
-- 可逆、不创建公共语义且不突破任务边界。
-- 决策写入当前期次 `agent-decisions.md`。
+私有函数组织、等价算法和测试结构等可逆选择无需逐项授权或记录。合同中的技术参数仅可在 `explicitly_delegated` 范围内选择，并在执行记录中注明结果。不得改变用户可见行为、API、数据、权限、状态或验收。
 
 文件大小/数量、用户超时体验、API 默认值、权限结果、状态迁移、删除行为、唯一性、公开错误码、用户提示、业务重试次数和验收标准不得按低风险假设补齐。
 

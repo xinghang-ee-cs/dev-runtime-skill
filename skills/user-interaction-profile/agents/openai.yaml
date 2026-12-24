@@ -1,0 +1,4 @@
+interface:
+  display_name: "用户沟通偏好"
+  short_description: "了解用户的开发经验、表达偏好和协作方式，调整解释与反馈"
+  default_prompt: "使用 $user-interaction-profile 整理我明确表达的沟通偏好，告诉我之后会如何调整。"

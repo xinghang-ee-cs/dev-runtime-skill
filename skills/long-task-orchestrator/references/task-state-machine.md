@@ -215,69 +215,13 @@ task.md = Static Task Definition + Current Task State Table
 
 ### Static Task Definition
 
-Static Task Definition 只包含静态字段。
+每项仅保留六项信息，重复内容用可解析的版本引用。
 
-每个执行单元使用以下格式：
+| ID | 来源与队列 | 目标和完成条件 | 修改范围和负责人 | 前置依赖 | 验证引用 |
+| --- | --- | --- | --- | --- | --- |
+| TASK ID | 13 TASK + revision + disposition | 可观察结果 | 文件或模块边界 | 前置 TASK 或无 | 基线交付单元和 Matrix ID |
 
-```md
-1.1 执行单元名称
-
-- 任务ID：
-- 目标：
-- 来源：
-- 所有权：
-- 依赖：
-- 影响范围：
-- 共享边界：
-- 拓扑等级：P0/P1/P2/P3
-- 是否允许并行：是/否
-- 是否允许委派：是/否
-- 验证方式：
-- Delivery Unit Refs：
-- Required Validation Matrix Revision：
-- Required Validation Refs：
-- 完成证明：
-- Planning 追踪来源：
-- Planning Baseline Revision：
-- Active Change Revision：
-- TASK Contract Revision：
-- Execution Disposition：
-- 稳定业务概念：
-- execution_constraints 来源：
-- 实现承接策略：
-- 优先承接的现有业务域：
-- 是否需要新建长期业务域：
-- 新业务域架构依据：
-- 禁止实现命名：
-- 参数合同状态：
-- 明确委托的技术参数：
-- 是否涉及依赖变更：
-- Frontend Contract Binding Source（UI TASK）：
-- Design Document Path（UI TASK）：
-- Prompt Refs（UI TASK）：
-- PAGE Contract Refs（UI TASK）：
-- UI-MOD Contract Refs（UI TASK）：
-- UX-SCN Contract Refs（UI TASK）：
-- Confirmed Asset Refs（UI TASK）：
-- Frontend Consistency TEST Refs（UI TASK）：
-- Frontend Contract Status（UI TASK）：
-```
-
-字段规则：
-
-- Planning 追踪来源只引用 Planning ID 与路径，不作为实现命名来源。
-- Delivery Unit Refs 和 Required Validation Refs 只引用 `project-execution-baseline.md.required_validation_matrix` 中的 ID，不复制命令、探针、后置条件或另建要求清单。
-- Required Validation Matrix Revision 必须与当前 Baseline 一致；revision 变化时按影响范围失效旧验证，不得沿用 stale evidence。
-- Active Change Revision 在初始 Handoff 中必须省略；增量 Handoff 中必须与 Planning Handoff 一致。
-- Execution Disposition 只允许 `execute_only`、`resume_only`、`reexecute_affected_part`；`context_only`、`completed_locked`、`cancelled` 不得生成可执行 Static Task Definition。
-- 稳定业务概念不得使用期次、阶段、Sprint、版本或 Planning ID。
-- 实现承接策略只允许 `extend_existing_domain`、`reuse_shared_capability`、`create_stable_business_domain`。
-- `create_stable_business_domain` 时“新业务域架构依据”必填，且必须引用正式架构依据。
-- 禁止实现命名必须列出本任务不可出现的期次/阶段/Sprint/版本/追踪 ID 命名模式。
-- 参数合同状态记录适用参数是否均为 `confirmed`、`explicitly_delegated` 或 `not_applicable`。
-- 明确委托的技术参数只记录 Planning 明确委托给执行层的参数。
-- UI TASK 的前端字段必须从 13 TASK binding 与 Handoff `frontend_experience_binding` 精确解析，ID 和 revision 必须一致；非 UI TASK 全部标记 `not_applicable`，不得复制空占位合同。
-- Frontend Contract Status 只允许 `passed`、`blocked`、`not_applicable`；`blocked` 时不得进入 `IN_PROGRESS`。
+从引用解析稳定业务概念、承接位置、命名限制、参数委托和执行约束。按需附依赖变化、能力、UI 或补丁依据。引用失效或缺失即阻断。UI 从 13 和 Handoff 的 `frontend_experience_binding` 对账 ID 与 revision，只有 `passed` 可实施。
 
 ### Current Task State Table
 
@@ -300,7 +244,7 @@ patch task must also use Current Task State Table
 ## 5. 状态更新规则
 
 - 状态变更必须按状态机流转。
-- 每次状态变更必须记录原因。
+- 正常推进只更新当前状态，异常时写明原因。
 - 当前状态只能更新在 `Current Task State Table`。
 - Static Task Definition 不得写入 mutable status。
 - 旧状态快照必须覆盖，不得追加复制。
@@ -312,16 +256,6 @@ patch task must also use Current Task State Table
 - 进入 `INVALIDATED` 必须写明失效原因、invalidated-by 和重新确认路径。
 - `PARTIAL` 不能作为最终成功状态。
 
-## 6. 状态证据写入位置
+## 6. 证据
 
-| 状态行为 | 写入位置 |
-| --- | --- |
-| 阶段开始/结束 | `Phase Runtime Directory/execution-events.md` |
-| 验证结果 | `Phase Runtime Directory/validation-results.md` |
-| Long Testing Handoff | `Phase Runtime Directory/testing-handoff.md` 或 `Phase Runtime Directory/long-runtime-testing-summary.md` |
-| subAgent 采纳/拒绝 | `Phase Runtime Directory/agent-decisions.md` |
-| 明确委托范围内的私有技术实现决策 | `Phase Runtime Directory/agent-decisions.md` |
-| 无法分类临时事实 | `Phase Runtime Directory/temporary-execution-log.md` |
-| 当前任务状态索引 | `Phase Runtime Directory/task.md` 的 `Current Task State Table` |
-| 当前快照 | `Phase Runtime Directory/current-runtime-context.md` |
-| 可恢复运行态 | `Phase Runtime Directory/checkpoint-runtime.md` |
+任务表指向 `validation-results.md` 中的证据和正式执行记录。上下文只保留恢复指针。异常记录原因、影响和下一步。

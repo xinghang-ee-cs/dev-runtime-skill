@@ -33,7 +33,7 @@ git diff --cached --name-status
 
 ## 验证摘要
 
-使用项目根目录 `.runtime/ai-code-inspection/project-environment-profile.md` 中的命令。
+使用项目根目录 `.runtime/project-environment/project.md` 中的命令。
 
 typed source 或公共契约变化时，优先使用可用的 broad verify 命令。范围较窄时，运行环境档案中与相关组件匹配的 build、test、lint、typecheck、schema 或 contract validation 命令。
 
