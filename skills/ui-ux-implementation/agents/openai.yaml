@@ -1,0 +1,4 @@
+interface:
+  display_name: "页面与交互实现"
+  short_description: "从业务流程和设计约束实现页面、交互状态、响应式布局和可访问性"
+  default_prompt: "使用 $ui-ux-implementation，根据当前工具和授权完成页面设计或实现，验证关键交互并说明未验范围。"

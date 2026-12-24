@@ -11,9 +11,12 @@ sidebar:
 
 | 当前情况 | 使用 | 关键边界 |
 |---|---|---|
+| 识别本机或只读核对指定服务器 | `project-environment` | 维护公共环境信息，不部署 |
+| 设计或实现页面交互 | `ui-ux-implementation` | 可独立使用，受管任务遵循当前阶段权限 |
+| 希望调整交流方式或查看、更正、忘记个人偏好 | `user-interaction-profile` | 独立使用，无需启动规划 |
 | 需求、范围或验收方式还没有确认，或 triage 判定合同需要变化 | `planning-layer-runtime` | 冻结/增量修订规划合同，不产生执行层产物 |
-| 已有确认的初始或增量规划交接，并且包含至少 4 个实现单元 | `long-task-orchestrator` | 只消费允许执行的队列，截止到 `ready_for_local_test` |
-| 已有 revision 一致的 long 测试交接，需要人工或真实环境验证 | `testing-layer-runtime` | 继承有效自动化证据，分类测试发现，不修改业务代码 |
+| 已有确认的初始或增量规划交接，单个任务即可 | `long-task-orchestrator` | 只消费允许执行的队列，截止到 `ready_for_local_test` |
+| Long 交接已就绪，需要验证完整业务流程 | `testing-layer-runtime` | 继承有效自动化证据，分类测试发现，不修改业务代码 |
 | 需要检查、诊断、审计或受控修复代码 | `ai-code-inspection` | 按 10 种工作场景路由；场景 1–9 单次完成，只有规范治理交互执行七步 |
 
 ## 三个常见误区
@@ -28,7 +31,7 @@ sidebar:
 
 ### 把所有测试发现都当成开发 Bug
 
-实现偏离仍有效的合同才交回 Long 修复；测试资产错误留在 Testing；Planning 缺口、已接受的需求变化或改变正式合同的设计漂移必须重入 Planning，形成新的增量交接。分类只失效受影响范围，不默认重开整个期次。
+实现偏离仍有效的合同才交回 Long 修复；测试数据与记录错误留在 Testing，仓库测试代码或 CI 缺陷交 Long 定向修复；Planning 缺口、已接受的需求变化或改变正式合同的设计漂移必须重入 Planning，形成新的增量交接。分类只失效受影响范围，不默认重开整个期次。
 
 ### 用代码检查代替发布门禁
 
@@ -45,7 +48,7 @@ sidebar:
 ```
 
 ```text
-使用 testing-layer-runtime，接管当前期次的人工和真实环境测试。
+使用 testing-layer-runtime，沿用业务流程图与 Long 证据自主验收，只有必要时才引导我操作，最后统一反馈。
 ```
 
 ```text

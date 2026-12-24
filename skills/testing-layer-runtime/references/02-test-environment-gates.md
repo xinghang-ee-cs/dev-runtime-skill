@@ -1,5 +1,7 @@
 # Test Environment Gates
 
+环境索引由 `project-environment` 管理。只复用工具与部署方式线索。目标、组件版本、脱敏配置身份及就绪证据仍以本次实测和 test-state.json 为准，快照时间更新本身不触发重新验收。
+
 ## 目录
 
 - 环境切换 Writeback Gate
@@ -14,8 +16,8 @@
 
 1. 当前环境中所有测试项的 `writeback_status = updated`。
 2. 当前环境中无 `in_progress` 或 `interrupted_pending_reconcile` 的测试项。
-3. `test-runtime-state.md` 已更新 `current_phase`、`current_environment`、`current_item`、`next_executable_item`。
-4. `test-execution-events.md` 已记录环境切换事件。
+3. `test-state.json` 已更新 `current_phase` 和 `current_environment`，待办由结果推导。
+4. `test-results.md` 的 events 段已记录环境切换事件。
 
 不允许在仍有未回写完成的测试项时切换环境。
 
@@ -84,9 +86,8 @@ evidence_refs:
 
 人工流程：
 
-- Manual Guidance Strategy 必须采用 Conversation Driven Testing。
-- 一次只引导一个下一步操作。
-- 禁止一次输出多项验证要求或强格式回传模板。
+- 依据 03 按业务场景合并连续的低风险操作，说明观察点。仅在后续操作依赖反馈、需要切换身份或涉及风险时拆开。
+- 不要求用户填写回传模板。
 - 用户可以用自然语言、截图、简短反馈或非专业描述表达结果。
 - AI 必须把用户反馈结构化为 Runtime 证据和验证状态。
 
@@ -102,7 +103,7 @@ evidence_refs:
 
 前置条件：
 
-以下为 AI 内部确认清单，不得作为表单要求用户一次性填写。缺失项通过自然语言逐项确认。
+以下为 AI 内部确认清单，不得作为表单要求用户一次性填写。先从授权证据补齐，仅询问仍阻断当前场景的必要信息。
 
 ```text
 提交已完成：
@@ -121,11 +122,11 @@ before_cloud_test 依赖状态：
 
 - 必要部署事实未确认前，不进入服务器测试。
 - `current_deployment_revision` 必须表达当前完整部署身份；多服务独立发布时使用 component set，不得只绑定其中一个服务。完整身份还必须包含 `runtime_configuration_identity`，覆盖脱敏公开配置、路由/代理、域名/CORS、基础设施绑定和秘密版本绑定；不得以代码或镜像未变化为由复用配置变化前的证据。`deployment_revision_reconciliation.status` 必须不为 `in_progress | blocked`。
-- Planning Handoff `execution_prerequisite_readiness.before_cloud_test_dependency_refs` 指向的每个 DEP 都必须在 `test-validation-results.md` 拥有 `item_type: environment_prerequisite` 的正式结果；只有该结果为 `verified | verified_by_user_report` 且证据对当前环境有效时才算就绪。未就绪时只阻断 DEP `blocking_scope` 命中的 FLOW，不猜测配置成功，也不回写 Planning 12。
+- Planning Handoff `execution_prerequisite_readiness.before_cloud_test_dependency_refs` 指向的每个 DEP 都必须在 `test-results.md` 拥有 `item_type: environment_prerequisite` 的正式结果；只有该结果为 `verified | verified_by_user_report` 且证据对当前环境有效时才算就绪。未就绪时只阻断 DEP `blocking_scope` 命中的 FLOW，不猜测配置成功，也不回写 Planning 12。
 - 需要用户补配置时，按 `01-test-runtime-core.md#environment-prerequisite-result-lifecycle` 一次引导一个安全动作并立即回写结果；只说明用途、已核实入口、短步骤和脱敏验证，不接收秘密值。
 - 先检查部署工作流和 long handoff，判断哪些已经被 long 或 CI/CD 覆盖。
 - 先执行安全、只读、低侵入的入口与依赖 smoke；smoke 失败时停止依赖它的业务旅程并记录明确阻断。
-- 本期包含云端部署时，执行 `business-journey-test-matrix.md` 中全部 P0 正向业务旅程，以及标记为部署敏感、受当前 revision 影响或本地证据无法证明的 P1 云端业务/E2E；不把整套本地单测、集成测试、api-test、Playwright 或普通交互测试机械搬到云端。
+- 本期包含云端部署时，执行 `test-plan.md` 中全部 P0 正向业务旅程，以及标记为部署敏感、受当前 revision 影响或本地证据无法证明的 P1 云端业务/E2E；不把整套本地单测、集成测试、api-test、Playwright 或普通交互测试机械搬到云端。
 - CI/CD 已针对同一精确部署 revision 产生完整业务/E2E 证据时可以继承；只有 smoke、零散接口结果或其他 revision 的结果时不能冒充业务旅程通过。
 - FLOW 复验之外必须闭合适用的资源边界、凭据隔离、健康探针语义、外部 I/O 上限、故障恢复和部署生命周期检查；按需读取 Profile。静态配置存在不等于实际生效；生产压测、故障注入和回滚操作仍服从既有授权边界，未获授权时保留未验证项并移交，不标记通过。
 - 优先使用隔离测试租户、测试账号和可清理测试数据。人工验证与安全自动化都必须遵守相同 FLOW、前置、断言和证据要求。
@@ -144,7 +145,7 @@ before_cloud_test 依赖状态：
 - 汇总 `reused_from_long` 自动化结果。
 - 汇总人工、真实设备、外部能力和服务器验证结果。
 - 标出 P0/P1 未覆盖项、证据不足项、服务器待确认项和已知风险。
-- 读取 Planning Handoff 的每个 `before_release_dependency_refs`，确保其在 `test-validation-results.md` 有 `environment_prerequisite` 结果项，并按 `05-test-writeback.md#release-handoffmd-格式` 将 DEP 引用、Planning 快照、Testing 结果引用、证据、owner、阻断范围和 `release_gate_owner` 写入 `release-handoff.md`。
+- 读取 Planning Handoff 的每个 `before_release_dependency_refs`，确保其在 `test-results.md` 有 `environment_prerequisite` 结果项，并按 `05-test-writeback.md#release-handoffmd-格式` 将 DEP 引用、Planning 快照、Testing 结果引用、证据、owner、阻断范围和 `release_gate_owner` 写入 `release-handoff.md`。
 - 未就绪或证据无效的发布前 DEP 必须进入 `unresolved_dependency_refs`；Testing 只移交快照，后续实际状态由项目发布/安全流程维护，不反向覆盖 Planning 12。
 - 明确要求切换到项目定义的发布/安全流程或可选 release/security skill。
 - 测试入口、测试快捷操作、测试专用接口删除只在最终上线/发布门禁中处理，不进入某一期独立测试矩阵。

@@ -280,12 +280,12 @@ validator_receipt_ref: long-readiness-receipt.json
 - `automated_failed`、`automated_skipped` 可以保存历史或非必需项，但当前有效的必需项失败/跳过不得以 Handoff 已写入为由放行。
 - `manual_required` 只列 testing-layer-runtime 后续要管理的人工、真实设备、服务器/云端、外部能力最终验证、最终验收或上线前验证。
 - `manual_required[].planning_test_refs` 必须与 Baseline Matrix `completeness_audit.manual_or_real_environment_planning_test_refs` 完全对账；没有 Planning TEST 引用的纯补充观察必须明确 `not_applicable`，不得用于填补 required 测试缺口。
-- UI/UX 适用时 `frontend_contract_validation_summary` 必须按 `frontend-experience-execution.md` 记录；存在 `unresolved_mismatch` 时不得进入 `ready_for_local_test`。
+- UI/UX 适用时 `frontend_contract_validation_summary` 必须按 `<ui-ux-implementation>/references/frontend-experience-execution.md` 记录；存在 `unresolved_mismatch` 时不得进入 `ready_for_local_test`。
 - 不得在 handoff 中把 manual/server/final/release 项写成 passed。
 - `formal_acceptance_record_path` 必须引用 Planning Handoff 已声明且真实存在的正式验收记录，只保存路径，不创建、修改或复制正文。
 - `acceptance_status` 在 Long 中固定为 `not_started`，不得填写 `passed`、`failed`、`accepted`、`approved` 或 `release_ready`。
 - `owner_runtime` 固定为 `testing-layer-runtime`。
-- `validator_receipt_ref` 固定指向同一 Long Runtime 内由前向状态机在 ready 且归档/关闭回写完成后生成的 `long-readiness-receipt.json`；当前 schema 为 `long-readiness-receipt/v2`，冻结 workflow history digest、repository revision、Matrix revision、effective validation ids、全部 machine execution receipts、Runtime 文件及外部合同/source 摘要。Receipt 必须是移交前最后一次写入；Testing 必须重算摘要，缺失、篡改、遗漏新增文件或来源变化时拒绝继承。
+- `validator_receipt_ref` 固定指向同一 Long Runtime 内由前向状态机在 ready 且关闭回写完成后生成的 `long-readiness-receipt.json`；当前 schema 为 `long-readiness-receipt/v2`，冻结 workflow history digest、repository revision、Matrix revision、effective validation ids、全部 machine execution receipts、Runtime 文件及外部合同/source 摘要。Receipt 必须是移交前最后一次写入；Testing 必须重算摘要，缺失、篡改、遗漏新增文件或来源变化时拒绝继承。
 - 每个 `required` Validation Entry 的 `execution_receipt_ref` 必须指向同一 Runtime 的 `machine-execution-receipts/<validation_id>.json`。该文件只能由 `run-long-validation.sh|ps1` 生成，必须同时出现在顶层 `evidence`，且每条 `postcondition_results[].evidence` 都引用它；Agent 不能仅凭终端文字自行填写 `passed`。
 - 以上字段只表达验收文件位置、验收尚未开始及 Testing 接管，不授予 Long 写入正式验收记录的权限；`formal_acceptance_record -> read_and_reference_only`。
 

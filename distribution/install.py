@@ -54,7 +54,7 @@ def install_skills(args):
     if args.source:
         command.extend(["--source", str(args.source.resolve(strict=True))])
     else:
-        command.extend(["--release", "latest", "--repository", manifest["repository"]["url"]])
+        command.extend(["--release", "v" + manifest["release_version"], "--repository", manifest["repository"]["url"]])
     for name in manifest["skills"]:
         command.extend(["--skill", name])
     subprocess.run(command, check=True)

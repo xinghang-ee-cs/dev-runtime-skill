@@ -23,6 +23,8 @@ python "<目标项目根目录>/.runtime-skills/runtime-skills.py" verify --proj
 报告实际识别的平台、安装目录、Release、Skill 版本和 verify 结果。不要修改业务代码、部署、提交或推送。
 ```
 
+所选版本包含相应 Skill 时，按需追加 `--skill project-environment`, `--skill ui-ux-implementation`, `--skill user-interaction-profile`.
+
 AI 必须自行完成平台识别、目录选择、安装和校验。需要部分 Skill 安装或已有项目迁移时，继续阅读[详细安装说明](#部署到-agent-项目)。
 
 ## 一句话启动
@@ -35,12 +37,15 @@ AI 必须自行完成平台识别、目录选择、安装和校验。需要部�
 
 只有 `skills/` 下被选中的目录属于可安装 Skill 包。本仓库的 `AGENTS.md` 是本仓库自己的治理源，不是要复制到目标项目的文件。目标项目可以保留已有指令文件；安装不要求创建新的 AGENTS.md。`src/`、`public/`、`package*.json`、`astro.config.mjs`、`tsconfig.json` 和文档部署 workflow 只用于构建本仓库的 Astro/Starlight 文档站，不能复制到目标项目。`package.json` 的版本属于文档站，不代表任何 Skill 版本。
 
-## 四个 Skill
+## 可用 Skill
 
 | Skill | 适用任务 | 边界 |
 | --- | --- | --- |
+| [`project-environment`](skills/project-environment/SKILL.md) | 维护项目与本机环境，按需只读刷新指定服务器。 | 共享位置 `.runtime/project-environment/`，不执行部署。 |
+| [`ui-ux-implementation`](skills/ui-ux-implementation/SKILL.md) | 设计和实现页面、组件与交互。 | 可以独立使用，受管 UI 任务需同时安装。 |
+| [`user-interaction-profile`](skills/user-interaction-profile/SKILL.md) | 按用户明确提供的经历和偏好调整表达。 | 可独立使用，按要求保存在本地，不代表操作授权。 |
 | [`planning-layer-runtime`](skills/planning-layer-runtime/SKILL.md) | 梳理需求、冻结执行基线、产出交接，并判断缺陷能否绕过 Planning。 | 不写生产代码；Fast Lane 不修改原 00–15。 |
-| [`long-task-orchestrator`](skills/long-task-orchestrator/SKILL.md) | 实现至少 4 个单元的正式功能，或消费 Bugfix Case 完成更小的精确补丁。 | 不负责人工验收，也不吸收合同变化。 |
+| [`long-task-orchestrator`](skills/long-task-orchestrator/SKILL.md) | 执行已确认的一个或多个任务，或按 Bugfix Case 精确修复。 | 不负责人工验收，也不吸收合同变化。 |
 | [`testing-layer-runtime`](skills/testing-layer-runtime/SKILL.md) | 管理期次验收，以及 Bugfix 定向验证、生产复验和上线后同类型问题检查。 | 不修改业务代码，不批准生产上线。 |
 | [`ai-code-inspection`](skills/ai-code-inspection/SKILL.md) | 路由 10 种检查/诊断场景，并为受管 Fast Lane 创建持久 Bug Contract。 | 四 Skill 流程中由 Long 修改，而不是检查层；它不是发布或安全门禁。 |
 
@@ -122,7 +127,7 @@ GitHub Release 的 Tag 采用 `vMAJOR.MINOR.PATCH`；具体版本与发布渠道
 6. 经我确认并完成 Skill 迁移或更新后，执行 verify。报告原 Release 和 Skill 版本 -> 当前 Release 和 Skill 版本、全部实际安装位置、锁文件状态、期次锁定状态、合并过的指令文件，以及仍未解决的漂移或待决事项。如果远端不可用，明确区分“本地校验通过”和“已成功检查最新版本”。
 7. Skill 校验通过后，只检查当前项目说明、Handoff 和活动期次实际引用的 Planning、Long、Testing 状态位置。把各期次分成：没有 Runtime、已关闭的历史 Runtime、未结束的旧版 Runtime、已是当前版本 Runtime。不要为了套用新 schema 而重写已经关闭的历史期次。
 8. 对每个未结束的 1.0 之前旧版期次，把已确认的正式文档、需求池、用户画像、交互/事件历史、任务事实、finding 和 evidence 保留为只读迁移来源。不得伪造前向状态历史，也不得把旧的 failed/blocked 证据修改成 passed。使用刚安装的新 Skill 的 recovery/entry 流程，从这些来源创建全新的当前版本 Runtime epoch；只有已经采用当前 schema 的 Runtime 才能恢复原流程或开启新的前向 cycle。保留到旧位置的可追踪引用；只询问真正未知的事实，不得让用户重复回答已有记录。
-9. 只重建当前 Skill 明确要求的合同。Planning 需要恢复持久化 discovery、需求池、用户画像和环境档案；部署身份已有可靠记录且用户未声明迁移时直接复用，历史运行数据只迁移脱敏后的项目进程极值/异常摘要，不复制原始日志。校验适用的数据库合同：复用未变结构必须引用真实 Schema，新增或修改结构必须确认全部物理存储单元、字段、键、约束、索引和关系并禁止额外造表；同时校验 UI/UX 合同并证明全部 before-Long 前置条件。Long 需要声明 project_root_ref、完整 source_roots、当前 Required Validation Matrix，并为每条 success postcondition 配置一个 machine_execution 探针；以整期为正式验证闭环，按顺序进入前向流程并通过 run-long-validation.sh 或 run-long-validation.ps1 重跑每个当前 required 项，让每个 passed 都引用新生成的机器执行 receipt。Testing 只能继承当前有效的 Long readiness receipt，复用验证必须绑定源 receipt/证据摘要，并通过前向迁移重建适用的本地、云端、发布状态和 deployment identity。旧的 pass/ready/accepted 只作为历史声明，在当前 validator 证明前均不生效；禁止直接跳到 ready 或 final。
+9. 只重建当前 Skill 明确要求的合同。Planning 需要恢复持久化 discovery、需求池并引用公共环境档案；部署身份已有可靠记录且用户未声明迁移时直接复用，历史运行数据只迁移脱敏后的项目进程极值/异常摘要，不复制原始日志。校验适用的数据库合同：复用未变结构必须引用真实 Schema，新增或修改结构必须确认全部物理存储单元、字段、键、约束、索引和关系并禁止额外造表；同时校验 UI/UX 合同并证明全部 before-Long 前置条件。Long 需要声明 project_root_ref、完整 source_roots、当前 Required Validation Matrix，并为每条 success postcondition 配置一个 machine_execution 探针；以整期为正式验证闭环，按顺序进入前向流程并通过 run-long-validation.sh 或 run-long-validation.ps1 重跑每个当前 required 项，让每个 passed 都引用新生成的机器执行 receipt。Testing 只能继承当前有效的 Long readiness receipt，复用验证必须绑定源 receipt/证据摘要，并通过前向迁移重建适用的本地、云端、发布状态和 deployment identity。旧的 pass/ready/accepted 只作为历史声明，在当前 validator 证明前均不生效；禁止直接跳到 ready 或 final。
 10. 从新安装的 Skill 目录运行全部适用 validator；如果第 2 步曾临时解除活动期次 pin，在停止前把它恢复到新 bundle。然后报告：已迁移与保持不动的期次路径、新 Runtime epoch/cycle、保留的旧来源、重建的合同/receipt、重跑项及结果、最终 pin 状态、未解决 blocker 和下一项唯一允许动作。除非我另行明确要求，不要开始功能实现、人工验收、部署、数据库迁移、commit 或 push。
 ```
 
@@ -193,13 +198,13 @@ Claude Code 的安装也不要求新建 `AGENTS.md` 或 `CLAUDE.md`。目标项�
 如果来源仓库尚未在本地，先把最新稳定 Release 取得到临时目录。从来源仓库运行 `python scripts/runtime-skills.py install --release latest --project "<目标项目根目录>"`，每个 Skill 重复传入 `--skill <名称>`，每个自动识别的安装目录重复传入 `--destination <目录>`。这一步必须同时生成 runtime-skills.lock.json 和项目内同步入口。
 不要仅因本次安装创建 `AGENTS.md` 或 `CLAUDE.md`。复用已有等价说明；确实缺少路由时，只在当前平台实际读取的一个已有文件中更新 `<!-- runtime-skills:begin -->` 与 `<!-- runtime-skills:end -->` 短块（最多 10 个非空行、1200 字符）。原位置更新，内容相同则不写入；绝不复制本仓库完整 `AGENTS.md`、覆盖项目指令或创建重复、嵌套的入口文件。
 不要复制本仓库的 README、src/、public/、package.json、package-lock.json、astro.config.mjs、tsconfig.json、.github/workflows/ 或任何其他文档站文件。
-只扫描目标项目，列出已安装 Skill，并根据该项目的真实事实适配 Skill 自有的稳定环境档案或启动文件。
+只扫描目标项目，列出已安装 Skill，并根据该项目的真实事实适配 公共环境档案或启动文件。
 在对应 Skill 的进入条件满足前，不要创建任务或期次 Runtime 状态。
 不要修改业务代码，不执行数据库迁移、部署、commit 或 push。
 运行 `python "<目标项目根目录>/.runtime-skills/runtime-skills.py" verify --project "<目标项目根目录>"`，报告自动识别的平台、安装的 Release、commit、每个 Skill 版本、全部安装位置；本次复制、合并和初始化的文件；识别出的组件、语言、框架、持久化方案、测试工具、CI workflow 和验证命令；以及仍未确认的事实。
 ```
 
-AI 初始化只包括：定位指定目标、安装选中的 Skill 包、合并 Agent 入口指令，以及适配 Skill 自有的环境档案或启动文件。它不代表迁移本仓库，更不会把本仓库的文档站搬进目标项目。
+AI 初始化只包括：定位指定目标、安装选中的 Skill 包、合并 Agent 入口指令，以及适配 公共环境档案或启动文件。它不代表迁移本仓库，更不会把本仓库的文档站搬进目标项目。
 
 也可以直接从本仓库运行同步工具。例如同时安装给 Codex 和 Claude Code：
 

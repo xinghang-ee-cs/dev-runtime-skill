@@ -21,52 +21,11 @@
 
 ### 1.1 运行数据位置
 
-期次级 Planning 运行数据只允许保存到：
-
-```text
-<phase_planning_runtime_directory>/
-├── current-interaction.yaml
-├── event-log.md
-├── event-summary.md
-├── decision-log.md
-├── decision-summary.md
-├── audit-log.md
-└── audit-summary.md
-```
-
-职责：
-
-- `current-interaction.yaml`：当前短期交互状态；是上下文压缩、会话恢复和工具中断后的恢复来源。
-- Event / Decision / Audit Log：本期追加式运行证据。
-- Event / Decision / Audit Summary：对应 Log 的压缩复盘入口。
-- 正式业务事实仍只进入 00–15 SoT；上述文件均不得替代 SoT。
-
-创建方式：
-
-```text
-读取本文件中的字段规范
--> 在项目合法目录直接创建所需文件
--> 写入最小运行数据
-```
-
-禁止从 Skill 目录复制任何运行文件。禁止进入 Planning Document Mode 后一次性创建全部文件。
-
-按需创建规则：
-
-- `current-interaction.yaml`：进入 `discovery_start` 且本期路径合法绑定后，在第一条实质性业务问题前创建；不得等到访谈结束、执行交接判断或 Planning Document Mode 才创建，是唯一默认必需文件。
-- `event-log.md`：第一次实际写入 Runtime Event 时创建。
-- `decision-log.md`：第一次实际存在 Decision Snapshot 时创建。
-- `audit-log.md`：真正触发 Runtime Audit 时创建；普通 Planning 不创建。
-- `event-summary.md`、`decision-summary.md`、`audit-summary.md`：只在达到压缩阈值、阶段收尾或确有复盘需要时创建。
-- 没有实际内容的文件不得为了目录完整性创建。
-
-禁止为同一职责新增 `feedback-runtime`、`confirmation-runtime`、`handoff-runtime`、`recovery-state` 或 `context-compression-runtime`。
+期次状态只写在 <phase_planning_runtime_directory>/。本期只维护一个 current-interaction.yaml；业务草图按 00 §4 同版保存 .drawio 和 .svg。关键决策、授权与冻结后的 Change Set 按 07 §12 追加 decision-log.md，按需创建。正式业务事实归 00–15。无需生成事件、审计、摘要或其他进度文件。旧日志保留原样，不作为恢复依据。
 
 项目级跨期稳定信息保存到：
 
 ```text
-.runtime/planning-layer-runtime/user-profile.yaml
-.runtime/planning-layer-runtime/environment-profile.yaml
 .runtime/planning-layer-runtime/project-profile.yaml
 .runtime/planning-layer-runtime/context-index.yaml（仅在确有多个稳定上下文入口时）
 ```
@@ -81,96 +40,38 @@
 
 其中：
 
-- `user-profile.yaml` 是长期交互习惯和规划协作偏好的唯一来源，不保存完整聊天、原始消息、一次性情绪、临时抱怨、项目业务事实、期次内容、心理画像或未经确认的身份推断。
-- `environment-profile.yaml` 只保存跨期可复用的部署身份、稳定开发环境事实和由历史日志导出的紧凑运行摘要，不保存凭证、完整敏感配置、原始日志或连续采样明细。
 - `project-profile.yaml` 只保存项目身份与当前基线入口。
 - `context-index.yaml` 只在确有多个稳定上下文入口时创建。
-- 新推断的用户倾向必须包含 `confidence` 与 `last_updated`；证据不足时不得把单次行为升级为高置信长期偏好。
-- 长期交互与规划协作偏好只能由 `user-profile.yaml` 承载，禁止第二来源。
 - `.runtime/planning-layer-runtime/` 不得默认一次性创建完整文件树；`README.md` 仅在确实需要向人说明边界时按需创建。
 - 首次创建 `.runtime/planning-layer-runtime/` 或期次 `planning-runtime/` 文件前，检查项目现有版本控制与忽略策略。未获用户明确要求时，不得把用户倾向、电脑环境或原始反馈提交到公开仓库。
-- `environment-profile.yaml` 禁止保存 Token、密码、私钥、Cookie、主机账号、可识别个人的完整 Home 路径、内网 IP、机器序列号、完整敏感环境变量或可直接调用生产服务的配置。
 
-`.runtime/planning-layer-runtime/user-profile.yaml` 最小格式：
-
-```yaml
-interaction_preferences:
-  - preference_key:
-    value:
-    confidence:
-    last_updated:
-    evidence_type:
-
-confirmed_stable_context: []
-```
-
-`preference_key` 按实际需要使用，例如：人话总结或专业文档优先、单问题或集中确认、文档解释方式、阶段与结束条件可见性、表格/列表/流程图/段落偏好、技术术语接受程度、纠正响应方式、解释深度、文档和最终规划确认方式。单次行为只能记录为低置信候选；`evidence_type` 只写简短证据类型，不保存原始聊天。
-
-`.runtime/planning-layer-runtime/environment-profile.yaml` 最小格式：
-
-```yaml
-operating_system:
-shell:
-language_runtimes: []
-package_managers: []
-common_tools: []
-project_tech_stack: []
-stable_project_paths: []
-stable_startup_rules: []
-environment_boundaries: []
-deployment_identity:
-  status: <known | unknown>
-  mode: <local | docker | cloud | hybrid | unknown>
-  environment_ref: <脱敏稳定标识或 not_available>
-  confirmed_at:
-  relocation_revision: 0
-runtime_observation:
-  status: <current | stale | unavailable>
-  observation_window: <起止时间或 not_available>
-  source_export_refs: []
-  project_process_extremes:
-    cpu_peak_and_sustained_windows: []
-    memory_baseline_peak_end_and_growth: []
-    restart_or_stall_windows: []
-  database_connection_extremes: []
-  frontend_load_summary: []
-  verified_concurrency_envelope: <已验证范围或 not_available>
-  anomaly_windows: []
-  generated_at:
-last_updated:
-```
-
-仅写后续 Planning 确实需要复用的稳定环境事实和聚合结果；路径必须脱敏，不写个人 Home 全路径。运行摘要只保留项目进程 CPU 峰值与持续异常窗口、内存基线/峰值/结束值与增长趋势、重启或停滞窗口、数据库连接极值、前端加载摘要、已验证并发边界和异常时间窗；禁止保存整机泛化指标、逐点采样、原始日志正文、请求内容、业务数据或秘密值。
-
-`deployment_identity` 只在没有可靠身份时识别一次；已有 `status: known` 时持续复用，除非用户明确说明迁移、部署方式变化或环境证据冲突，才递增 `relocation_revision` 并重新确认。不得每期重复询问。
-
-每期 Planning 启动时优先消费上一期上线后到当前时点的运行摘要：已有当前摘要时静默使用；只有项目已有日志与受控导出/分析入口时，才执行或向用户提供项目派生的脱敏导出命令。无数据时写 `unavailable`，不得生成通用采集命令、猜测性能或要求用户开放监控接口。该摘要不进入第一阶段业务访谈问题，只在第二阶段生成 09/11/12/13 时作为容量、部署、验证与风险佐证；用户方案明显超过已验证环境边界时必须解释冲突并请用户确认调整。
+稳定事实由 `project-environment` 单独维护。读取 `.runtime/project-environment/project.md` 中的 deployment_identity、runtime_observation 与当前任务所需项目事实。主机资源按目标读取同目录的 local.json 或 servers/<target>.json。仅使用带时间和来源的事实。缺失时按入口处理，不创建私有副本。
 
 ### 1.2 `current-interaction.yaml` 最小格式
 
-只保留恢复当前交互所需字段，不扩展为业务状态机：
+按需使用下列字段，不预建空块。仅在等待业务决定或外部输入前、决定生效、装配批次完成、范围改变、中断或交接时合并更新并核实。相邻步骤合并写一次。普通对话、内部检查和单个文件生成无需写入。最小内容是当前阶段、已确认的范围与依据、阻断项、下一步。旧检查点兼容读取，忽略已停用的问答编号和原文，不重置既有进度或授权。
 
 ```yaml
 current_phase:
+business_review:
+  flow_revision:
+  flow_path:
+  scope_revision:
+  decision_ref:
+  technical_review: pending
+  prd_presented_revision:
+  execution_authorized: false
 
 discovery_checkpoint:
   status:
   revision:
   updated_at:
   initial_intake_summary:
-  last_applied_round_id:
-  active_question:
-    question_id:
-    topic:
-    prompt_summary:
-    asked_at:
-    answer_status:
   facts:
     - fact_id:
       topic:
       summary:
       confirmation_status:
-      source_round_id:
       source_research_id:
       supersedes_fact_id:
   unresolved_items:
@@ -196,13 +97,6 @@ discovery_checkpoint:
       related_fact_ids: []
       related_requirement_pool_refs: []
   relevant_requirement_pool_refs: []
-
-explanation_adaptation:
-  mode: <plain_language | adaptive | technical_concise>
-  terminology_policy: <explain_first_use | explain_when_ambiguous | concise>
-  source: <safe_default | user_profile | current_discovery | combined>
-  source_refs: []
-  last_reconciled_at:
 
 execution_handoff_decision:
   requires_execution_handoff:
@@ -231,15 +125,6 @@ document_assembly:
       path:
       draft_revision:
       document_status:
-  confirmation_queue:
-    - role:
-      path:
-      draft_revision:
-      confirmation_status:
-  current_confirmation:
-    role:
-    path:
-    draft_revision:
   generation_blocker:
     owning_role:
     unresolved_item_ref:
@@ -266,7 +151,6 @@ active_interaction:
 latest_feedback:
   feedback_id:
   received_at:
-  raw_user_input:
   normalized_summary:
   feedback_type:
   target_type:
@@ -285,6 +169,7 @@ planning_status:
 
 ```text
 document
+technical_review_choice
 discovery_question
 design_asset_batch
 execution_handoff_decision
@@ -296,6 +181,7 @@ scope_change_decision
 
 ```text
 discovery_answer
+technical_review_selection
 design_asset_generation_request
 design_asset_review_confirmation
 draft_confirmation
@@ -340,8 +226,7 @@ planning_handoff_complete
 规则：
 
 - `discovery_checkpoint.status` 只允许 `in_progress`、`ready_for_completion_gate`、`compiled_into_planning_context`；`revision` 每成功应用一轮回答后单调递增。
-- Discovery Runtime ID 在本期内唯一且单调递增：问题使用 `DQ-<SEQ>`，回答轮次使用 `DR-<SEQ>`，结构化事实使用 `DF-<SEQ>`，未决项使用 `DU-<SEQ>`，调研结论使用 `RF-<SEQ>`；这些 ID 只属于 `current-interaction.yaml`，不得进入正式实现命名。
-- `active_question.answer_status` 只允许 `awaiting_answer`、`recorded`、`applied`、`superseded`；一条问题在 `awaiting_answer` 前必须已持久化 `question_id / topic / prompt_summary / asked_at`。
+
 - `facts[].confirmation_status` 只允许 `candidate`、`confirmed`、`superseded`。用户纠正事实时不得静默覆盖；旧事实标记 `superseded`，新事实使用新 `fact_id` 并填写 `supersedes_fact_id`。
 - `facts` 只保存用户表达、项目当前基线以及用户确认后的业务适用或取舍结论。公开或项目证据核实出的客观资料只进入 `research_findings`，不得直接复制进 `facts`。当用户确认某条调研结论适用于本期业务时，新业务事实填写 `source_research_id: <RF-ID>`；没有调研来源时省略该字段。
 - `unresolved_items[].resolution_route` 只允许 `project_evidence`、`web_research`、`user_confirmation`；可自行核验的项不得错误路由成 `user_confirmation`。关联既有调研时填写 `related_research_id`，否则留空或省略。
@@ -349,33 +234,29 @@ planning_handoff_complete
 - 每条 `research_findings` 只保存影响当前规划判断的最小结论与来源定位。项目内来源使用真实文件路径或稳定证据 ID；公开来源使用可追溯 URL，并在可得时记录版本或发布日期。禁止保存网页全文、长引文、搜索结果页、搜索词历史、用户敏感信息或 AI 推理。
 - `verified` 只表示来源足以支持客观结论，不等于用户已确认其业务适用性；会改变范围、取舍或验收的结论必须保持 `candidate`，直到用户确认后才转入对应业务事实或 Requirement Pool。
 - 调研发现的延期功能正文只进入 Requirement Pool；`research_findings.related_requirement_pool_refs` 与 `relevant_requirement_pool_refs` 只保存 `POOL-ID`。调研结论不得成为第二份延期需求正文。
-- 用户初始需求必须在第一条实质性业务问题前写入 `initial_intake_summary`；这里只保存结构化短摘要，不保存整段聊天。
-- `explanation_adaptation` 是当前期次的用户态解释快照，不是第二份长期用户画像。进入 Planning Document Mode 前，按“用户当前明确要求 -> 本期 Discovery 表现 -> 无冲突的高置信 `user-profile.yaml` -> `plain_language` 安全默认值”生成；只保存模式、术语策略、最小来源引用和更新时间，不保存原始聊天、心理判断、身份推断或业务正文。
-- `explanation_adaptation.source_refs` 只引用 `user-profile.yaml` 中实际命中的偏好键、当前 Discovery 轮次/事实 ID 或用户当前明确指令的最小引用；不得复制偏好正文或完整反馈。当前表达与长期画像冲突时当前表达优先，本期只更新该快照，长期画像等 Planning 收尾时再按 Interaction Preference Consolidation 处理。
-- `plain_language` 在专业词首次出现时补一句业务解释与实际影响；`adaptive` 只解释首次出现或可能歧义的术语；`technical_concise` 可以直接展示专业字段和值，但仍必须说明业务、开发、测试和上线影响。无法可靠判断时必须使用 `plain_language`。
-- 收到 Discovery 回答后，必须先把 `latest_feedback` 绑定到当时已持久化的 `discovery_question` 并写为 `recorded`，再更新事实与未决项。完成应用后清除 `raw_user_input`，更新 `last_applied_round_id`，回读校验成功后才允许写入下一条问题。
+
 - `discovery_checkpoint` 是当前期未完成 Planning Context 的最小恢复检查点，不是正式 SoT、Decision Log、完整 Planning Context 副本、访谈历史或研究报告。只保留会改变规划方向、范围、授权、流程或验收的事实、未决项与最小调研结论。
 - 已确认延期需求的正文只进入 `<requirement_pool_path>`；`relevant_requirement_pool_refs` 只记录 `POOL-ID`，不得复制需求池正文。
 - `execution_handoff_decision` 只保存恢复分支所需的最小镜像：`requires_execution_handoff` 只允许 `true | false`，`handoff_type` 只允许 `execution_ready | planning_only`，`decision_status` 只允许 `candidate | confirmed`；`decision_basis` 只写存在或不存在后续工程任务的原因，`decision_source` 只允许实际使用的 `user_confirmation`、`confirmed_planning_context`、`document_assembly_requirement`。
 - Planning Conversation 中已确认的 Planning Context 是 `execution_handoff_decision` 的权威语义来源；本文件只是短期恢复镜像，不是第二套 Planning Context、业务 SoT、完整对话或推理记录。
 - `document_assembly.planned_roles` 只记录本期计划装配的职责，不预造文件路径；`generated_documents` 只加入已经真实生成的本期草案及其 `role / path / draft_revision / document_status`，路径必须真实存在。每生成或重建一份草案后立即更新，不得等整批结束再补记。
 - `batch_revision` 标识当前整批草案集合；`draft_generation_status` 只允许 `pending`、`generating`、`generated`、`blocked`、`invalidated`。
-- `generated_documents[].document_status` 只允许 `draft`、`confirmed`、`reopened`、`invalidated`；`confirmation_queue[].confirmation_status` 只允许 `pending_confirmation`、`awaiting_feedback`、`confirmed`、`reopened`、`invalidated`。
-- `confirmation_queue` 只能在当前批次所有计划草案真实生成且跨文档草案校验完成后激活；`current_confirmation` 每次只指向一个真实路径和 draft revision。批量生成中不得创建文档确认交互目标。
+- `generated_documents[].document_status` 只允许 `draft`、`confirmed`、`reopened`、`invalidated`。核对顺序从清单和依赖推导，不另存队列。
 - `generation_blocker` 只在 `draft_generation_status: blocked` 时保存 owning role、指向 Discovery `unresolved_items` 的引用与恢复条件；解除后清空，不得复制问题正文或用户回答。
-- `design_asset_collection` 仅在 05 当前确认项需要用户提供设计图时出现。`asset_kind` 只允许 `ui | ux`；`collection_status` 只允许 `prompt_ready | awaiting_assets | reviewing_assets | complete | blocked`；`active_prompt_refs` 与 `active_asset_refs` 只保存 05 中的精确 ID@revision，不复制 Prompt 正文或图片内容。
+- `design_asset_collection` 仅在 05 需要制作、接收或确认设计图时出现。`asset_kind` 只允许 `ui | ux`；`collection_status` 只允许 `prompt_ready | awaiting_assets | reviewing_assets | complete | blocked`；`active_prompt_refs` 与 `active_asset_refs` 只保存 05 中的精确 ID@revision，不复制 Prompt 正文或图片内容。
 - 给用户输出 UI/UX Prompt 前，必须先把 `target_type: design_asset_batch`、当前 `active_batch_id`、`stage: design_asset_generation_request`、Prompt/ASSET revision 与预期动作持久化；收到图片后先记录 `latest_feedback`，再把实际文件或外部引用写回 05 ASSET。
 - 请求用户确认已收到图片前，必须把同一批次切换为 `stage: design_asset_review_confirmation`；确认只作用于该批次实际收到的 ASSET revision，不得同时确认 05 文档或其他图片。
 - `design_asset_collection` 是短期恢复指针；完整 Prompt、资产路径、状态、确认来源和覆盖范围仍只写在 05。UI/UX 图收集不得创建第二份设计资产清单、出图日志或独立 Runtime。
-- `assembly_status` 只允许 `batch_assembling`、`awaiting_confirmation`、`confirming`、`rebuilding`、`blocked`、`complete`；它描述当前批次所处动作，不替代每份草案和队列项状态。
+- `assembly_status` 只允许 `batch_assembling`、`awaiting_confirmation`、`confirming`、`rebuilding`、`blocked`、`complete`；它描述当前批次所处动作，不替代每份草案状态。
 - 用户纠正上游事实后，只把真实受影响的草案标记 `reopened` 或 `invalidated` 并提升其 draft revision；未受影响的已确认项保持 `confirmed`。
-- `document_assembly` 只保存批次、职责、草案真实路径与 revision、生成状态、确认队列、当前确认对象和装配状态，用于恢复当前进度；不得复制正式文档正文、完整 `assembled_documents`、Document Assembly Plan 或 Handoff Package。
+- `document_assembly` 只保存批次、职责、草案真实路径与 revision、生成状态和装配状态，用于恢复当前进度；不得复制正式文档正文、完整 `assembled_documents`、Document Assembly Plan 或 Handoff Package。
 - `planning_execution_baseline_reference` 只在执行基线冻结后保存 `phase_id / revision` 的最小恢复引用；完整 Baseline 正文只存在于 13。
 - `active_change` 只保存当前 `change_revision / admission_result / change_status / decision_ref`；`decision_ref` 必须使用 `<phase_planning_runtime_directory>/decision-log.md#decision_id=<DEC-ID>` 精确指向本期既有 Change Set Decision Snapshot。该 Snapshot 同时承载完整 Change Set 与按 08 格式生成的 Recovery Output；不得在 `current-interaction.yaml` 复制它们、Baseline、TASK 或执行事实。
 - `change_status` 只允许 `candidate`、`confirmed`、`applied_to_planning`、`handoff_prepared`、`closed`、`superseded`。新变化到达时不得直接覆盖尚未关闭的 `active_change`。
 - 每一期只使用本期 `<phase_planning_runtime_directory>/current-interaction.yaml`；不得跨期共用或覆盖，不得把本期状态写入 Skill、`.runtime/planning-layer-runtime/`、项目根目录或其他期次目录。
-- 第一期和后续任意期次都必须逐轮写 Discovery 检查点；“这是第一次执行”不得成为延迟持久化的理由。
-- Discovery 发问前的唯一绑定格式为 `target_type: discovery_question`、`target_id: <DQ-ID>`、`stage: discovery_answer`、`version: <当前 checkpoint revision>`；`latest_feedback.target_id` 必须复制同一 `DQ-ID`。
+
+- 新规划按 10 §0 维护 business_review 恢复镜像。technical_review 取 pending、delegated（跳过）或 manual（仅看整合 PRD）。实际发送后记录 prd_presented_revision，恢复或重建不得清空该期展示记录。技术选择使用 technical_review_choice / technical_review_selection，绑定本期 scope_revision 和装配批次。decision_ref 指向实际业务确认及委托、执行授权依据，不以审阅选项代替授权。旧记录缺失时不推断授权。
+
 - 向用户发出任何会影响流程状态的确认问题前，必须先写完整 `active_interaction`；不得等用户回复后再从聊天记忆推断确认对象。
 - 文档确认时，`target_id` 使用真实文档路径。
 - 设计资产生成请求使用 `target_type: design_asset_batch`、`target_id: <active_batch_id>`、`stage: design_asset_generation_request`；视觉确认使用同一 target 和 `stage: design_asset_review_confirmation`。用户提供图片不自动等于视觉确认。
@@ -384,82 +265,17 @@ planning_handoff_complete
 - `feedback_id` 在本期内唯一；同一 `feedback_id` 只能成功应用一次。
 - `latest_feedback` 必须绑定当时已持久化的 `active_interaction`；不得事后转绑下一文档或其他交互目标。
 - 同一时间只允许一条未完成反馈。上一条仍为 `recorded` 或 `validated` 时，必须先恢复并处理，不得被新状态变更反馈覆盖。
-- `raw_user_input` 只允许在 `recorded`、`validated`、`needs_clarification` 状态保留；进入 `applied`、`already_effective` 或 `rejected` 后必须清空，只保留 `normalized_summary`、类型、目标、结果与下一步。
+
 - 同一反馈不得同时确认当前目标并消费下一目标。
 - Planning 真正完成后清空待处理反馈，并将 `planning_status` 设为 `planning_handoff_complete`。
 
 ### 1.3 Requirement Pool Format
 
-跨期待处理需求的唯一文件：
+只在首次确认延期时创建 `<requirement_pool_path>`。每项保留稳定标题 `### POOL-<DOMAIN>-<SEQ>：<短标题>`，用一两句话记录谁需要什么结果、关键约束、延期原因和来源期次。旧格式可直接使用，不批量改写。当前检查点、15 和 Handoff 只引用 POOL-ID。
 
-```text
-<requirement_pool_path>
-```
-
-文件存在时，每个条目使用：
-
-```markdown
-# Requirement Pool
-
-本文档只保存用户已确认延期、尚待后续期次判断的需求。它不是项目当前事实、当前期范围、正式业务 SoT、TASK 或执行 Backlog。
-
-### POOL-<DOMAIN>-<SEQ>：<需求短标题>
-
-需求摘要：
-
-预期业务价值：
-
-语义比较键：
-- 涉及角色：
-- 涉及业务对象：
-- 涉及流程或场景：
-- 预期结果：
-- 硬约束：
-
-来源期次或工作包：
-
-来源类型：
-- discovery_deferred / scope_admission_deferred / acceptance_deferred
-
-延期原因：
-
-关联当前期 ID：
-
-首次确认时间：
-
-最近更新时间：
-
-最近确认来源：
-```
-
-文件与条目规则：
-
-- 文件不存在且没有真实延期需求时视为空池，不预建空文件；第一次确认延期后创建。
-- Requirement Pool 只保留尚未被当前期正式消费的条目，因此不使用 `done`、`closed`、`consumed` 等历史状态堆积已完成项。
-- `POOL-ID` 在项目规划根目录内稳定唯一。条目按需求语义去重；同一角色、业务对象、流程目标与硬约束指向同一件事时更新既有条目，不新增同义条目。
-- 只有用户已确认延期的需求才能写入。候选想法、AI 推测、当前期未决问题、已纳入当前期范围的需求、TASK、Bug、执行状态和完整聊天不得进入。
-- 延期决定确认后必须在继续下一轮提问、生成文档、准备 Handoff 或输出总结前写入并回读校验；不得等待本期结束时批量补记。
-- 15“下一期输入”和 Handoff 只引用 `<requirement_pool_path>#POOL-ID`，不得复制需求正文或维护第二份状态。
-
-非第一次 Planning 的语义比较只允许三种结果：
-
-```text
-same
-conflict
-unrelated
-```
-
-- `same`：主动提醒用户这是历史已确认延期需求，并把 `POOL-ID` 作为 Discovery 来源佐证；用户确认纳入当前期且对应事实已进入当前 Planning Context 后，删除该完整条目。
-- `conflict`：在继续范围探索前向用户说明池中旧需求、当前新表达和冲突影响；用户确认最新方向后，先原位更新该 `POOL-ID` 的需求摘要、比较键、来源与最近更新时间，不创建重复条目。仅在更新后的需求随后被当前 Planning Context 正式纳入时删除。
-- `unrelated`：不向用户展示，不影响当前探索，不更新、不删除，留待后续期次。
-
-消费和修改规则：
-
-- 正常消费必须删除整个已纳入条目，禁止保留“已完成需求墓地”。
-- 冲突处理必须先更新为用户最新确认需求；不得保留旧需求正文作为并列候选，也不得静默以当前输入覆盖。
-- 删除或更新前必须核对 `POOL-ID`、当前用户确认与当前 Planning Context 归属。未确认纳入时不得删除。
-- 同一次写入只修改命中的条目；不得重排、重写或清理无关需求。
-- 文件更新失败时停止消费、延期或下一轮 Planning 推进，不得只靠聊天记忆继续。
+- 明确延期后立即按语义去重、写入并回读。未确认的候选、Bug 和本期任务不入池。
+- 下期只展开相关项。相同需求（same）随范围一起确认，纳入 Planning Context 后才删除命中项。冲突（conflict）只问变化的取舍，按最新确认原位更新。无关项（unrelated）不展示也不改动。
+- 写入失败时保留未完成操作，不声称已同步。不得恢复已消费的条目或改写其他需求。
 
 ### 1.4 Planning Execution Baseline / Change Format
 
@@ -469,7 +285,7 @@ Planning Execution Baseline 完整正文的唯一承载是：
 <phase_planning_directory>/13-开发任务合同与落地清单.md
 ```
 
-首次生成 13 只读取已确认且适用的 01–12；用户确认 13 后，才在同一文件中追加并冻结以下区块。Handoff 已生成、14/15 已派生或任一 TASK 已开始时，也必须引用同一冻结基线：
+首次生成 13 只读取已确认且适用的 01–12；13 按 10 §0 确认后，才在同一文件中追加并冻结以下区块。Handoff 已生成、14/15 已派生或任一 TASK 已开始时，也必须引用同一冻结基线：
 
 ```yaml
 planning_execution_baseline:
@@ -978,7 +794,7 @@ cleanup
 
 `05-前端页面与UI/UX交互设计.md` 可以兼容旧文件路径 `05-前端页面与UI交互设计.md`，但正文标题和职责必须使用“UI/UX交互设计”。
 
-本节维护 Planning ID 与既有 05 基础格式；copy-ready Prompt、页面/模块实现合同、UX 状态迁移、版本化资产、Manifest、Handoff 精确绑定和执行门禁的完整唯一格式见 `11-planning-ui-ux-execution-contract.md`。涉及 UI TASK 时两者同时适用，发生格式简略与执行合同冲突时以 11 的更严格字段为准。
+本节维护 Planning ID 与既有 05 基础格式；copy-ready Prompt、页面/模块实现合同、UX 状态迁移、版本化资产、Manifest、Handoff 精确绑定和执行门禁的完整唯一格式见 `<ui-ux-implementation>/references/11-planning-ui-ux-execution-contract.md`。涉及 UI TASK 时两者同时适用，发生格式简略与执行合同冲突时以 11 的更严格字段为准。
 
 05 必须区分：
 
@@ -1036,7 +852,7 @@ frontend_experience_binding:
 
 ### PROMPT-STYLE-XXX：<全局风格统一性提示词>
 
-所有 PROMPT 必须先按 `11-planning-ui-ux-execution-contract.md` 填写 `prompt_revision`、`prompt_type`、`target_tool`、`language`、`reference_inputs`、`output_spec`、`required_constraints`、`negative_constraints` 与 fenced `prompt_body`。以下各节只补充不同 Prompt 类型的语义要求。
+所有 PROMPT 必须先按 `<ui-ux-implementation>/references/11-planning-ui-ux-execution-contract.md` 填写 `prompt_revision`、`prompt_type`、`target_tool`、`language`、`reference_inputs`、`output_spec`、`required_constraints`、`negative_constraints` 与 fenced `prompt_body`。以下各节只补充不同 Prompt 类型的语义要求。
 
 必须覆盖：
 
@@ -1095,7 +911,7 @@ PROMPT-PAGE-<DOMAIN>-<SEQ>
 - 每个 PAGE 必须定义合法进入条件。
 - 每个 UI STATE 只能有 0 或 1 个主操作。
 - 05 不得借页面设计改变 FLOW、资格、状态语义或权限规则。
-- 每个进入 UI TASK 的 PAGE 还必须提供 `11-planning-ui-ux-execution-contract.md` 定义的 UI Implementation Contract，覆盖 design token、布局、响应式、组件、全部适用状态、内容边界、无障碍、动效反馈和实现验收断言。
+- 每个进入 UI TASK 的 PAGE 还必须提供 `<ui-ux-implementation>/references/11-planning-ui-ux-execution-contract.md` 定义的 UI Implementation Contract，覆盖 design token、布局、响应式、组件、全部适用状态、内容边界、无障碍、动效反馈和实现验收断言。
 
 ### UI-MOD-XXX：<局部模块名称>
 
@@ -1210,6 +1026,7 @@ PROMPT-UX 还必须按 11 提供目标工具、参考资产 revision、帧数、
 来源：
 - user_provided
 - user_generated
+- agent_generated
 - external_reference
 
 资产路径或引用：
@@ -1240,7 +1057,7 @@ PROMPT-UX 还必须按 11 提供目标工具、参考资产 revision、帧数、
 规则：
 
 - 不得虚构图片、路径、设计资产或“已出图”结论。
-- 用户未提供图时，只能是 `planned` 或 `prompt_ready`。
+- 尚未取得可回读的实际图片时，只能是 `planned` 或 `prompt_ready`。
 - 设计资产已生成不等于页面已开发、页面已测试、页面已验收或已上线。
 - UI 依赖开发任务只能在所需页面或模块资产达到 `visual_confirmed` 后生成或进入可执行状态。
 - 不依赖 UI 的后续规划文档不应被无故阻塞。
@@ -1739,7 +1556,7 @@ manual_or_real_environment_required
 
 ```text
 PROJECT-CURRENT-BASELINE.md
-.runtime/planning-layer-runtime/environment-profile.yaml（存在当前运行摘要时；只引用摘要 revision/时间窗，不复制原始日志）
+.runtime/project-environment/project.md（存在当前运行摘要时；只引用摘要 revision/时间窗，不复制原始日志）
 ```
 
 09 必须明确区分：
@@ -1753,7 +1570,7 @@ PROJECT-CURRENT-BASELINE.md
 - 本期涉及数据库或持久化时，当前数据库基线、现有资料与远程环境的证据状态。
 - 当前部署身份与已验证运行边界；摘要缺失或过期时明确写 `unavailable | stale`，不得猜测容量。
 
-本期涉及数据库或持久化时，09 还必须包含 `13-planning-database-persistence-contract.md#5-second-stage-database-and-persistence-decision-contract` 定义的唯一 `database_persistence_contract`。本文件不复制该结构；数据库合同格式、默认建议、用户画像适配、阻断状态和校验命令均以 13 reference 为准。
+本期涉及数据库或持久化时，09 还必须包含 `13-planning-database-persistence-contract.md#5-second-stage-database-and-persistence-decision-contract` 定义的唯一 `database_persistence_contract`。本文件不复制该结构；数据库合同格式、默认建议、阻断状态和校验命令均以 13 reference 为准。
 
 ARCH 决策记录最小格式：
 
@@ -2518,7 +2335,7 @@ Task Ready Gate 必须明确：
 - 不存在阻断本任务的 `blocking_open`。
 - UI TASK 的 05、Design Manifest、Prompt、PAGE/UI-MOD、UX-SCN、ASSET 和 TEST 精确引用均可解析，且与 Handoff `frontend_experience_binding` 的路径、ID、revision 一致。
 - UI TASK 所需设计资产均为 Handoff 指定的 `visual_confirmed` revision；不得使用未确认或目录中自动发现的更新版本。
-- `scripts/validate_ui_ux_contract.py` 已通过，或脚本不可用时已经完成并记录同等结构与引用校验。
+- `<ui-ux-implementation>/scripts/validate_ui_ux_contract.py` 已通过，或脚本不可用时已经完成并记录同等结构与引用校验。
 
 Task Completion Contract 必须明确：
 
@@ -2572,13 +2389,12 @@ Task Completion Contract 必须明确：
 ```text
 初始批次已生成 13 草案
 -> 13 引用的 01–12 均已依次确认
--> 轮到 13 confirmation queue 项
+-> 核对 13 草案
 -> 存在 UI TASK 时运行 UI/UX Execution Readiness Gate
 -> Task Contract Gate
 -> Implementation Naming Gate
 -> Implementation Contract Completeness Gate
--> 输出 13 人话总结
--> 用户确认 13
+-> 按 10 §0 内部核对 13，不单独展示
 -> 回写 13：已确认
 -> 冻结 Planning Execution Baseline
 -> 自动触发 14、15 框架派生
@@ -2591,8 +2407,8 @@ Task Completion Contract 必须明确：
 
 14、15 是从已确认 13 自动派生的框架对：
 
-- 三个 13 Gate 必须发生在用户确认 13 前；Gate 未通过时不得要求用户确认 13。
-- Gate 失败时必须修正 09、13 或对应上游 SoT；不得先让用户确认 13，再补做 Gate。
+- 三个 13 Gate 必须发生在 13 确认前；Gate 未通过时不得定稿 13。
+- Gate 失败时必须修正 09、13 或对应上游 SoT；不得先定稿 13，再补做 Gate。
 - 本顺序只适用于实际装配 13、即 `requires_execution_handoff: true` 的 Planning。
 
 - 不触发“每次只能生成一份正式文档”的限制。
@@ -3017,7 +2833,7 @@ FLOW—SCN—MODULE—PAGE—合同—资产—TEST 覆盖矩阵
 - 设计提示词和资产索引可追踪
 - UI TASK 的 Prompt、PAGE/UI-MOD、UX-SCN、ASSET 和 TEST 具备精确 revision 绑定
 - Prompt 有可直接复制的完整 `prompt_body`，页面和 UX 有可执行合同
-- 用户未提供图时，资产只能是 `planned` 或 `prompt_ready`
+- 尚未取得可回读的实际图片时，资产只能是 `planned` 或 `prompt_ready`
 - 05 内容与资产闭合时 Manifest 可为 `design_ready`；只有提升为 `execution_ready`、所需资产 `visual_confirmed` 且执行级结构/引用校验通过时 UI TASK 才可 Ready
 - 不得把设计资产状态写成已开发、已测试、已验收或已上线
 

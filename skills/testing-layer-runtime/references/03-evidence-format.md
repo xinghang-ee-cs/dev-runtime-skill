@@ -1,13 +1,4 @@
-# Evidence Format
-
-## 目录
-
-- 自动化证据
-- 截图与页面分析
-- 业务旅程与端到端证据
-- 测试项证据绑定
-- Manual Guidance 与证据复用
-- 阶段报告与最终报告
+# 测试证据与场景引导
 
 ## 自动化证据
 
@@ -87,8 +78,8 @@ environment_revision_ref：
 
 - 本地证据优先引用 Long Handoff 中与同一 FLOW/TEST 对应的有效业务或 E2E validation id；单元、组件、接口片段、类型检查或构建证据只能补充，不能单独关闭旅程。
 - 本地 required FLOW 的 evidence revision 必须匹配当前 Long readiness receipt 冻结的 repository revision，且 `path` 解析到真实非空持久化文件；只写 `passed`、虚构 revision 或不存在的路径不得关闭旅程。
-- 云端结果必须通过 `environment_revision_ref` 引用 `test-runtime-state.md#current_deployment_revision`；证据索引中的目标环境、部署/组件 revision 与 `runtime_configuration_identity` 必须精确匹配。代码或镜像不变但运行配置身份变化时，旧证据仍然失效。只有 URL 可访问、进程健康或单接口成功不能替代从业务入口到终态的证明。
-- 同一证据可以覆盖多个明确断言，但 `business-journey-test-matrix.md` 中每个 FLOW 仍须分别引用；不得用“整体测试通过”覆盖未映射旅程。
+- 云端结果必须通过 `environment_revision_ref` 引用 `test-state.json#current_deployment_revision`；证据索引中的目标环境、部署/组件 revision 与 `runtime_configuration_identity` 必须精确匹配。代码或镜像不变但运行配置身份变化时，旧证据仍然失效。只有 URL 可访问、进程健康或单接口成功不能替代从业务入口到终态的证明。
+- 同一证据可以覆盖多个明确断言，但 `test-plan.md` 中每个 FLOW 仍须分别引用；不得用“整体测试通过”覆盖未映射旅程。
 - Planning/Long 合同或本地代码 revision 变化后，按真实影响标记本地证据失效。部署身份变化必须执行 `05-test-writeback.md#deployment-revision-reconciliation-gate`；历史证据保留用于闭环追踪，但只有当前完整部署身份的 new attempt/new evidence 才能关闭 required 云端旅程。
 
 ## 证据与测试项绑定规则
@@ -113,7 +104,7 @@ environment_revision_ref：
 
 ### 证据索引关联
 
-`test-evidence-index.md` 中的每个证据必须关联到具体 `item_id`，并采用 `05-test-writeback.md#test-evidence-indexmd-格式` 的唯一 schema。每个持久文件必须记录 `content_sha256`，由校验器重算后完全匹配。业务旅程 result 的 `covers` 必须包含对应 Planning TEST，证据 `flow_refs` 必须包含被关闭 FLOW。云端证据必须包含目标环境、revision kind、精确 revision、FLOW 引用、有效性和失效来源；本地证据必须绑定可重建的本地代码/公开配置 revision。
+`test-results.md` 的 evidence 段中的每个证据必须关联到具体 `item_id`，并采用 `05-test-writeback.md#证据字段` 的唯一 schema。每个持久文件必须记录 `content_sha256`，由校验器重算后完全匹配。业务旅程 result 的 `covers` 必须包含对应 Planning TEST，证据 `flow_refs` 必须包含被关闭 FLOW。云端证据必须包含目标环境、revision kind、精确 revision、FLOW 引用、有效性和失效来源；本地证据必须绑定可重建的本地代码/公开配置 revision。
 
 不允许存在无法关联到 `item_id` 的游离证据条目。
 
@@ -122,9 +113,9 @@ environment_revision_ref：
 若测试项缺少必要证据：
 
 1. AI 必须追问缺失观察点，只问一个当前缺失事实。
-2. 用户提供后，立即更新 `test-evidence-index.md` 和 `test-validation-results.md`。
+2. 用户提供后，立即在 `test-results.md` 一并更新结果与证据。
 3. 若用户无法提供，则将该测试项标记为 `evidence_insufficient`。
-4. `evidence_insufficient` 不得静默跳过，必须在 `test-validation-results.md` 中记录 `evidence_missing_reason`。
+4. `evidence_insufficient` 不得静默跳过，必须在 `test-results.md` 中记录 `evidence_missing_reason`。
 5. 最终报告中必须明确列出 `evidence_insufficient` 项。
 
 ### 证据复用记录
@@ -132,7 +123,7 @@ environment_revision_ref：
 复用已有证据覆盖多个测试项时，每个被覆盖的测试项必须独立记录：
 
 ```yaml
-# test-validation-results.md 中 TEST-P7-PERM-001 的记录
+# test-results.md 中 TEST-P7-PERM-001 的记录
 item_id: TEST-P7-PERM-001
 status: verified_by_user_report
 evidence_reuse: true
@@ -152,154 +143,14 @@ covered_by:
 evidence_missing_reason: 非组长页面是否没有提交入口
 ```
 
-## Manual Guidance Conversation Rule
+## 场景引导
 
-Manual Guidance Strategy 默认采用 Conversation Driven Testing，禁止采用 Form Driven Testing。
+先查同版本、同角色和前置条件的有效证据。仅对无法自主验证的部分发出一组简短操作，写清角色、入口、目标、连续步骤、观察点和反馈方式。不要用户填写用例表、提供密钥或理解内部编号。遇到决定后续路径的反馈、权限切换、真实扣款或不可逆动作时暂停，按风险边界单独处理。
 
-原则：
+例如在隔离测试环境里，以普通用户打开测试订单，申请模拟退款，再回到列表。请观察订单状态和退款入口是否变化，直接描述结果即可。若只反馈了状态，先记录状态，再仅追问入口。此例不授权任何真实退款。
 
-- 一次只验证一个下一步操作。
-- 用户允许自然表达。
-- AI 负责理解、追问、结构化和回写。
-- Runtime 状态默认隐藏。
-- 优先截图，缺失时柔性补证。
+分清所见、用户报告和推测。设备、视口或 UI 版本影响结论时绑定相应事实。用户说“都可以”但未明确观察范围时，不把未观察断言推定为通过。
 
-## User-Facing Manual Operation Format
+## 反馈
 
-当需要用户执行人工测试时，输出必须使用自然语言引导，并包含以下内容：
-
-```text
-现在测试：
-目的：
-操作前确认：
-请这样做：
-1.
-2.
-3.
-重点观察：
-完成后你可以这样反馈：
-```
-
-规则：
-
-- `现在测试` 只写用户能理解的业务名称，不写内部 case_id。
-- `目的` 只说明本次操作要证明的业务结果。
-- `操作前确认` 只写必要条件，例如账号角色、页面入口、是否已有测试数据。
-- `请这样做` 必须是可执行步骤，不得只写”测试某功能”。
-- `重点观察` 必须告诉用户看什么现象。
-- `完成后你可以这样反馈` 必须允许自然语言，例如”这里OK了””按钮还是能点””截图如下”。
-- 如果用户已经提供截图或反馈，AI 必须先判断是否足够；足够则回写并主动给出下一个测试操作，不足则只追问一个缺失观察点。
-
-## Manual Evidence Reuse Rule
-
-人工证据可以被多个 case 复用。
-
-若用户已经完成过同一 `operation_signature` 对应的操作，Testing Runtime 不得再次要求用户重复该操作。
-
-若新 case 只缺少某个业务断言，AI 只能基于已有证据追问缺失观察点，例如：
-
-- “刚才提交后按钮是否已经不可点击？”
-- “刚才非组长页面是否没有提交入口？”
-- “刚才图片详情是否只对本人可见？”
-- “刚才错误提示是否表达为权限不足，而不是系统异常？”
-
-不得要求用户重新走完整申请、审批、执行、上传、查看或配置流程。
-
-当复用证据时，Runtime 内部必须记录：
-
-```yaml
-evidence_reuse: true
-covered_by:
-evidence_missing_reason:
-```
-
-用户态报告中只说明”这个点复用前面已确认的流程，只补一个观察点”，不要暴露内部字段。
-
-## 阶段报告
-
-每个测试环境结束后向用户输出自然语言摘要：
-
-```text
-当前测试环境：
-测试来源：
-执行范围：
-自动化覆盖：
-人工引导：
-破坏性边界：
-已执行：
-证据：
-结果：通过 / 未通过 / 阻塞 / 证据不足
-问题与风险：
-下一步：
-等待确认：
-```
-
-默认不得在用户态报告中暴露 Runtime 内部字段。它们只写回 Runtime 文档；用户主动要求查看时才输出。
-
-## 最终报告
-
-最终报告面向用户必须包含：
-
-```text
-测试范围：
-规划来源：
-Long Testing Handoff：
-Long Required Validation Gate：
-最终结果：
-本地业务/E2E 覆盖：
-部署后云端业务/E2E 覆盖：
-已继承自动化通过：
-已自动化通过：
-已人工确认：
-服务器已验证：
-上线门禁状态：
-未覆盖项：
-证据不足项：
-失败项：
-未闭环 finding：
-破坏性操作记录：
-reused_from_long：
-剩余风险：
-建议下一步：
-```
-
-Runtime 内部必须继续判断 `Long Runtime Completion Verified`，取值只能是：
-
-- `verified`
-- `not_verified`
-
-只有 Long Handoff 的 `required_validation_gate.result: passed`、matrix revision 与 effective validation ids 均可解析且有效时，才允许 `Long Runtime Completion Verified: verified`。
-
-Runtime 还必须判断 `Business Journey Coverage Verified`，取值只能是：
-
-- `verified`
-- `not_verified`
-
-只有 `business-journey-test-matrix.md` 中每个 required P0/P1 FLOW 的本地业务/E2E、合同定义的必需反向分支和 finding 闭环都满足，并且本期部署适用时全部 P0 正向旅程、部署敏感或受变更影响的 P1 FLOW 已在 `test-runtime-state.md#current_deployment_revision` 指向的完整部署身份上闭合，才允许为 `verified`。
-
-若 `Long Runtime Completion Verified` 为 `not_verified`：
-
-- 最终结果：`Blocked`
-- 不得进入 `Server Verification`
-- 不得进入 `Release Handoff`
-
-若 `Business Journey Coverage Verified` 为 `not_verified`：
-
-- 最终结果：`Blocked`
-- 必须列出精确 FLOW、缺失环境证据或未闭环 finding
-- 不得以测试数量、服务器 smoke 或部分用例通过替代
-
-若 `writeback_status` != `updated`：
-
-- 最终结果：`Blocked`
-
-以上 gate 和 writeback 字段默认不暴露给用户，只影响最终结论和 Runtime 回写。
-
-`上线门禁状态` 只能是：
-
-- `not_requested`
-- `handoff_required`
-- `handoff_ready`
-- `handled_by_release_security_gate`
-
-不得在本 Skill 中写 `release_pass`。
+按入口的统一反馈规则汇报。问题说明复现条件、实际表现、预期依据与影响，技术明细按需附上证据路径、FLOW 覆盖、版本与修复去向。覆盖计数按唯一测试项统计，复用同一操作不重复计数。

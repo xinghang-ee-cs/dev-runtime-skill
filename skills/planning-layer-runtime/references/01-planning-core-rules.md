@@ -77,26 +77,23 @@ Planning 相关数据按职责只允许落在四个位置：
 | 位置 | 只允许保存 | 禁止保存 |
 | --- | --- | --- |
 | `skills/planning-layer-runtime/` | 静态规则、路由、格式规范、职责说明、行为规则与必要 agents 配置 | 运行实例、运行文件复制源、项目、用户、环境、期次、反馈、进度、真实 Event / Decision / Audit 数据 |
-| `<phase_planning_runtime_directory>/` | 当前交互状态与本期 Event / Decision / Audit 证据 | 跨期用户画像、跨期环境档案、正式业务事实的替代副本 |
-| 项目根目录 `.runtime/planning-layer-runtime/` | 跨期稳定的用户交互倾向、项目与开发环境、启动入口 | 期次需求、业务事实、完整聊天、一次性情绪、凭证、运行日志 |
+| `<phase_planning_runtime_directory>/` | 当前检查点、业务草图与必要决策记录 | 跨期用户画像、跨期环境档案、正式业务事实的替代副本 |
+| 项目根目录 `.runtime/planning-layer-runtime/` | 项目身份与启动入口 | 期次需求、业务事实、完整聊天、一次性情绪、凭证、运行日志 |
 | `<requirement_pool_path>` | 用户已确认延期、尚待后续期次判断的需求 | 当前项目事实、当前期正式范围、已消费需求、TASK、执行状态、聊天记录或正式 SoT 正文 |
 
 规则：
 
 - 期次级真实运行实例统一进入 `planning-runtime/`，不得再创建语义重复的 `feedback-runtime`、`confirmation-runtime`、`handoff-runtime`、`recovery-state` 或 `context-compression-runtime`。
 - Skill 中不得保存 `runtime-*`、用户画像、环境档案、当前交互、Event、Decision、Audit 或 Summary 的独立运行文件；运行时根据 `04-planning-format-spec.md` 的内联字段规范，直接在项目合法目录按需创建。
-- 正式业务事实只能进入对应 00–15 SoT；Runtime State、Event、Decision、Audit 和 Summary 均不得替代 SoT。
-- `.runtime/planning-layer-runtime/user-profile.yaml` 是用户长期交互倾向的唯一来源，只保存反复体现且具有长期价值的倾向。
-- `.runtime/planning-layer-runtime/environment-profile.yaml` 只保存后续 Planning 需要复用的稳定开发/部署身份，以及从项目历史日志导出的最小运行极值与异常摘要；不得保存原始日志、逐点采样、业务数据或凭证。
+- 正式业务事实只能进入对应 00–15 SoT；运行记录 均不得替代 SoT。
+- 项目与部署环境由 `project-environment` 维护，仅引用公共索引和快照时间。
 - `.runtime/planning-layer-runtime/` 禁止保存 Token、密码、私钥、Cookie、主机账号、可识别个人的完整 Home 路径、内网 IP、机器序列号、完整敏感环境变量、生产密钥或可直接调用外部服务的配置。
 - 包含本地用户或电脑环境信息的 `.runtime/planning-layer-runtime` 文件默认视为项目本地启动上下文；写入前先检查现有忽略策略，没有明确版本管理要求时建议加入 `.gitignore`，不得未经判断改变项目已有策略。
 - `.runtime/planning-layer-runtime/` 和期次 `planning-runtime/` 默认按本地私有数据处理；Skill 打包、分享或上传不得携带这两个项目目录。
 - 未得到用户明确要求时，用户倾向、电脑环境和用户原始反馈不得进入公开仓库；项目已有团队共享策略优先，确需共享时只允许共享脱敏后的稳定项目信息。
-- `.runtime/planning-layer-runtime/user-profile.yaml` 同时承载长期交互习惯和规划协作偏好，禁止新增第二个长期偏好文件。
-- 项目运行文件按需创建：进入 `discovery_start` 且本期路径合法绑定后，必须在第一条实质性业务问题前创建 `current-interaction.yaml`；Event、Decision、Audit 和各类 Summary 只在对应事件、快照、审计或压缩需求真实发生时创建；无内容文件不得为了目录完整性创建。
 - `13-开发任务合同与落地清单.md` 是 Planning Execution Baseline 完整正文的唯一承载；首次 13 只读取已确认且适用的 01–12，确认后才在 13 中追加冻结基线区块。
 - 完整 Change Set 历史只作为追加式 Decision Snapshot 写入既有 `planning-runtime/decision-log.md`；它是范围准入与增量选择的 Runtime 证据，不是业务 SoT，不得复制完整 00–15 正文。
-- `current-interaction.yaml` 保存逐轮 Discovery 检查点，以及 Planning Execution Baseline revision、当前 active Change revision、状态与 `decision_ref` 的最小恢复引用；不保存完整聊天、完整 Baseline、Change Set、TASK 或执行事实。
+- `current-interaction.yaml` 保存业务评审检查点，以及 Planning Execution Baseline revision、当前 active Change revision、状态与 `decision_ref` 的最小恢复引用；不保存完整聊天、完整 Baseline、Change Set、TASK 或执行事实。
 - 14、15 和 Handoff 只引用 Planning Execution Baseline revision、active Change Set revision 与必要 TASK contract revision，不重复定义其正文。
 - `<requirement_pool_path>` 是跨期待处理需求的唯一入口。已确认延期项必须立即写入；15 的下一期输入和 Handoff 只引用 `POOL-ID`，不得复制需求正文形成第二来源。
 - Requirement Pool 不是当前项目基线或正式业务 SoT。条目只有经新一期 Discovery 重新核对、确认纳入，并进入当前 Planning Context / 正式 SoT 后，才成为本期事实。
@@ -109,7 +106,7 @@ Planning 相关数据按职责只允许落在四个位置：
 - 上游文档未确认时，允许按同一批次依赖拓扑生成状态为 `草案` 的下游正文以完成全链路检查；下游不得标记确认、冻结或进入 Handoff，且上游修正命中时必须重建受影响草案。
 - 每份文档只负责自己的职责，不允许跨文档写内容。
 - 下游发现上游错误时，必须回到上游修正。
-- 本期适用的 00–12 与可选 13 必须先按依赖顺序一次性批量生成草案，再按 confirmation queue 单独解释、单独确认；批量生成中途不得向用户逐份确认。14、15 仍只在 13 已确认后自动派生，不进入初始批量草案，也不需要独立确认。
+- 本期适用的 00–12 与可选 13 必须先按依赖顺序一次性批量生成草案，再按 10 §0 按依赖内部核对，用户只在 Long 前选择是否查看一次整合 PRD；批量生成中途不得向用户逐份确认。14、15 仍只在 13 已确认后自动派生，不进入初始批量草案，也不需要独立确认。
 - 文档结论必须可追踪到已确认信息。
 - 未确认内容不得写成事实。
 - 所有关键实体必须具备唯一 ID。
@@ -473,8 +470,7 @@ Project Current Baseline
 所有期次启动必须先完成：
 
 ```text
-User Context Gate
--> Project Current State Gate
+Project Current State Gate
 -> Business Discovery
 -> Planning Conversation
 -> Discovery Sufficiency Gate

@@ -4,7 +4,7 @@
 
 ## 加载顺序
 
-1. 读取项目根目录 `.runtime/ai-code-inspection/project-environment-profile.md`。
+1. 读取项目根目录 `.runtime/project-environment/project.md`。
 2. 根据当前检查范围识别涉及的组件、持久化项和公共契约项。
 3. 先加载当前场景需要的通用 Step reference。
 4. 根据相关组件的 `language`、`framework`、`test_runners`，以及相关持久化项的 `orm_or_client` 和契约项的 `type`，只加载匹配 Profile。

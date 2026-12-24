@@ -86,9 +86,9 @@ executed evidence -> Phase Runtime Directory/validation-results.md
 testing handoff -> references matrix revision and effective validation ids only
 ```
 
-不得在 `task.md`、Checkpoint、Testing Handoff 或正式执行记录维护另一份平行的必要验证清单。上述文件只能引用 matrix revision、requirement id 和 validation id。
+不得在 `task.md`、Testing Handoff 或正式执行记录维护另一份平行的必要验证清单。上述文件只能引用 matrix revision、requirement id 和 validation id。
 
-Testing 的 `business-journey-test-matrix.md` 不是本 Matrix 的副本：本 Matrix 只定义 Long 必须自动执行的交付单元/本地验证要求；Testing Matrix 只按 FLOW 汇总这些结果与后续人工、真机和部署后云端证据。两者通过 TEST/validation 引用连接，不复制命令、状态或规则正文。
+Testing 的 `test-plan.md` 不是本 Matrix 的副本：本 Matrix 只定义 Long 必须自动执行的交付单元/本地验证要求；Testing Matrix 只按 FLOW 汇总这些结果与后续人工、真机和部署后云端证据。两者通过 TEST/validation 引用连接，不复制命令、状态或规则正文。
 
 ### Matrix 派生
 
@@ -185,7 +185,7 @@ PowerShell 使用 `validate-long-readiness.ps1` 和相同参数；无法使用�
 
 `long-workflow-state.json` 是脚本拥有的粗粒度前向账本：初始 cycle 只允许 `preflight -> execution -> completion_validation -> ready_for_local_test`；patch 以递增 cycle 执行 `patch_execution -> patch_validation -> ready_for_local_retest`，通常从既有 ready 开启；若已进入任一 validation 阶段才发现必须修正，也从该阶段开启新的 patch cycle，绝不倒拨或改写旧 cycle。同阶段任务仍按依赖图并行；普通 blocker 停留当前阶段，不创建回退边。校验器同时对账 Planning TEST 自动化等级、结构化 inventory 与真实 source refs、机器计算的 code/config revision、可解析非空证据、Matrix/任务/Handoff，并在 ready 后生成冻结这些事实的 `long-readiness-receipt.json`。任一错误返回非零，人工判断不得覆盖。
 
-`--write-receipt` 只能在 ready stage 使用，并且必须放在本 cycle 的 checkpoint、archive、cleanup、close 回写全部完成之后；它是 Testing 接管前的最终密封动作。Receipt 生成后出现任何新增或变更文件都会使验证失败，必须用新的 patch cycle 重新收敛，不能在旧 receipt 后补写。
+`--write-receipt` 只能在 ready stage 使用，并且必须放在本 cycle 的 上下文、清理和关闭 回写全部完成之后；它是 Testing 接管前的最终密封动作。Receipt 生成后出现任何新增或变更文件都会使验证失败，必须用新的 patch cycle 重新收敛，不能在旧 receipt 后补写。
 
 迁移是进入目标阶段，不是事后补记：`execution / patch_execution` 入口校验执行合同、Planning TEST 分类和 Matrix 计划，required binding 可为 `planned_in_confirmed_task | existing`，不要求尚待实现的 source 文件已经存在；`completion_validation / patch_validation` 才把 binding 收紧为 `existing`，并强制 inventory、真实 source、revision、验证结果和证据闭环。这样新项目可开始实现，但绝不能以 planned 状态越过完成边界。
 
@@ -292,7 +292,7 @@ schema_readiness
 - `manual_required`: 交给 testing-layer-runtime 的人工/真实环境项；无项目时必须为 `[]`。
 - `manual_required[].planning_test_refs`：该人工/真机/真实环境项承接的 Planning TEST 引用；不得让同一 TEST 同时遗漏于 Matrix 和人工移交。
 - `execution_constraint_validation`: Planning Handoff 执行约束合规结果。
-- `frontend_contract_validation`: UI TASK 实际消费的 05 Manifest、Prompt/PAGE/UI-MOD/UX-SCN/ASSET revision 及结构、响应式、状态、交互、可访问性与视觉对照结果；唯一字段格式见 `frontend-experience-execution.md`。
+- `frontend_contract_validation`: UI TASK 实际消费的 05 Manifest、Prompt/PAGE/UI-MOD/UX-SCN/ASSET revision 及结构、响应式、状态、交互、可访问性与视觉对照结果；唯一字段格式见 `<ui-ux-implementation>/references/frontend-experience-execution.md`。
 - `evidence`: 自动化命令输出、报告路径、截图/trace 路径或失败记录；必须能进入 Long Testing Handoff。
 - `matrix_revision`、`requirement_id`、`delivery_unit_id`、`requirement_level`：绑定当前期 Required Validation Matrix；不属于 Matrix 的补充验证可将后三者标记为 `not_applicable`，但不得替代任何 `required` 项。
 - `postcondition_results`：逐项记录 Matrix 中 `success_postconditions` 的验证结果与证据引用；只记录命令退出码不足以证明产物、启动或依赖已就绪。
@@ -339,7 +339,7 @@ and add manual_required with exact role, entry, action, expected visible state
 - 当前阶段对应的 task 范围。
 - user_flow validation 的 real entry、role、primary action、success visible state。
 - 适用时覆盖 disabled/blocked state 和 error visible state。
-- UI TASK 按 `frontend-experience-execution.md` 覆盖精确合同 revision、default/loading/empty/error/success/blocked、trigger/pending/success/failure/retry/cancel/back、目标视口、键盘焦点与可访问名称；项目已有截图/视觉回归能力时绑定确认的 ASSET revision。
+- UI TASK 按 `<ui-ux-implementation>/references/frontend-experience-execution.md` 覆盖精确合同 revision、default/loading/empty/error/success/blocked、trigger/pending/success/failure/retry/cancel/back、目标视口、键盘焦点与可访问名称；项目已有截图/视觉回归能力时绑定确认的 ASSET revision。
 - 项目基线中可用的最小相关验证命令。
 - 当前 `required_validation_matrix` 中所有 `required` 项；不得只选择容易通过的命令。
 - 前端与后端分开记录的覆盖率或不可用原因。

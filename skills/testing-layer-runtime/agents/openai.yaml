@@ -1,4 +1,4 @@
 interface:
-  display_name: "Testing Layer Runtime"
-  short_description: "Verify system risks, deployed behavior, and CI regression."
-  default_prompt: "Use $testing-layer-runtime after Long handoff to govern integration, online runtime and deployment verification, derive system risk checks from current project facts, reconcile CI regression evidence, and close phase or targeted Bugfix testing without changing business contracts or deploying."
+  display_name: "Testing 业务验收"
+  short_description: "复用开发证据，自主验证业务流程，按场景补验并报告风险"
+  default_prompt: "使用 $testing-layer-runtime 依据现有流程与 Long 交接自主验收，仅在必要时引导我操作，最后汇总结果和未测风险。"

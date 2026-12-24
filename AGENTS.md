@@ -17,6 +17,9 @@ Agent 必须扫描目标仓库实际存在的 Skill 目录，先读取每个候�
 
 | Skill | 主要用途 | 典型触发语句 | 是否允许修改文件 | 是否需要项目初始化 | 依赖档案或 reference | 不适用场景 |
 | --- | --- | --- | --- | --- | --- | --- |
+| `project-environment` | 维护公共项目索引与本机、服务器快照 | “刷新本地环境”“核对指定服务器” | 仅写公共环境目录 | 可独立初始化 | 项目证据、按需授权连接 | 部署或修改服务器 |
+| `ui-ux-implementation` | 页面、组件与交互实现 | “实现这个表单” | 获准的前端与测试 | 否 | 受管任务按阶段读取合同 | 更改业务合同或发布 |
+| `user-interaction-profile` | 整理开发经历和沟通偏好，提供交互建议 | “记住我的沟通偏好”“以后少讲术语” | 按用户要求维护本人私有偏好 | 否 | 可选的项目本地偏好 | 业务合同、身份鉴定、权限或操作授权 |
 | `ai-code-inspection` | 路由代码检查与根因诊断；在四 Skill 流程中创建 Bugfix Case | “定位这个报错”“为已确认 Bug 建立修复合同”“检查 PR 合并准备” | Fast Lane 只诊断并形成 Case，由 Long 修改 | 是；首次使用初始化项目级环境档案 | 环境档案、`bugfix-fast-lane.md`、Step references | 上线、生产门禁、无准入猜测修复 |
 | `planning-layer-runtime` | 正式规划与 Change Set；治理 Bugfix Case 的合同边界和最终生产基线更新 | “先做开发规划”“判定这个问题是否需要改规划” | 可写正式规划；Fast Lane 不改原 00–15 | 是；绑定正式规划目录和当前基线 | `references/00`–`14`、当前基线、正式规划目录 | 直接实现、测试执行、发布 |
 | `long-task-orchestrator` | 执行正式 handoff；也消费 `bugfix-case/v1` 完成不限单元数的精确补丁 | “按计划实现”“修复这个 Bugfix Case” | 通过合同和门禁后可修改实现、测试及 Case 结果 | 是；需要 handoff 或已确认 Case | Runtime kernel、planning handoff 或 Bugfix Case | 未分流合同变化、人工/云端测试、上线 |
@@ -50,7 +53,7 @@ Agent 必须扫描目标仓库实际存在的 Skill 目录，先读取每个候�
 1. 优先运行 `scripts/runtime-skills.py install --release latest`，由同步工具从最新稳定 Release 复制完整 Skill 目录、安装目标项目级同步入口并生成锁文件；不要以手工复制作为正常安装流程。只有维护者明确验证未发布内容时才使用 `--source`。
 2. 安装时同时复制 `SKILL.md`、`agents/` 元数据、references、Profiles、模板和必要 Runtime bootstrap 资产；不要只复制单个 `SKILL.md`。
 3. 多平台共用时，在同一次安装中传入全部目标 Skill 根目录。工具必须把所有副本绑定到同一锁文件和同一 Release。
-4. 不复制其他项目已经填写的环境事实或运行状态。`ai-code-inspection` 安装包中的 `assets/runtime-templates/` 只作为初始化源；首次使用时在目标项目根目录创建 `.runtime/ai-code-inspection/`，环境档案从 `uninitialized` 模板开始，运行状态从空闲模板开始。
+4. 不复制其他项目已经填写的环境事实或运行状态。`ai-code-inspection` 安装包中的 `assets/runtime-templates/` 只作为初始化源；首次使用时在目标项目根目录创建 `.runtime/ai-code-inspection/`，检查状态从空闲模板开始，公共环境由 `project-environment` 维护。
 5. 安装、更新和首次使用 Skill 都不自动创建 `AGENTS.md`、`CLAUDE.md` 或其子目录副本，也不复制本文件。已有指令文件且确需补充路由时，只选择当前平台实际读取的一个文件，保留项目原文，复用已有等价说明；仅由用户明确要求创建项目入口文件时才新建指令文件。
 6. 根据目标 Agent 平台和项目约定选择项目级 Skill 目录。可能的目录例如但不限于 `.skills/`、`.agents/skills/`、`.claude/skills/`、`.codex/skills/`。
 7. 实际路径由所使用的 Agent 平台和项目约定决定；不得把任一示例目录视为唯一安装方式。
@@ -65,7 +68,7 @@ Agent 必须扫描目标仓库实际存在的 Skill 目录，先读取每个候�
 
 ## 5. 首次项目初始化
 
-Agent 第一次在目标项目使用需要环境事实的 Skill 时，先执行：
+各 Skill 只读 `.runtime/project-environment/project.md`、`local.json` 和按需的 `servers/<target>.json`。首次初始化或事实变化由 `project-environment` 执行下列步骤。服务器仅在用户明确指定并授权时只读刷新。未安装时只核实任务必要事实，不另建环境副本。
 
 ```text
 扫描仓库
@@ -76,7 +79,7 @@ Agent 第一次在目标项目使用需要环境事实的 Skill 时，先执行�
 → 识别公共契约与生成工具
 → 识别 CI/CD 平台和全部相关 workflow
 → 识别真实 build/test/lint/typecheck/verify 命令
-→ 初始化该 Skill 的项目环境档案或项目运行目录
+→ 更新公共环境索引，由调用方维护本阶段运行状态
 → 再运行 Skill
 ```
 
@@ -188,7 +191,7 @@ Issue + ai-code-inspection 诊断/合同
 1. 使用同步工具安装所需 Skill，并把 `runtime-skills.lock.json` 提交到目标项目。
 2. 如果项目已有入口指令文件，只合并一次精简的适用路由；不要把本 `AGENTS.md` 整体复制到目标项目，也不要为安装单独创建 `AGENTS.md`。
 3. 运行 `verify`，确认所有 Agent 平台副本与锁文件一致。
-4. 让 Agent 扫描项目并初始化各已选 Skill 需要的环境档案或 Runtime 目录。
+4. 让 Agent 扫描项目并初始化公共环境索引和所需 Runtime 目录。
 5. 先运行只读检查验证适配结果。
 6. 确认识别出的技术栈、命令、范围和权限正确。
 7. 再执行明确允许修改的任务。
@@ -196,7 +199,7 @@ Issue + ai-code-inspection 诊断/合同
 通用示例指令：
 
 ```text
-扫描当前项目，并初始化所有已安装 Skill 需要的项目环境档案，不修改业务代码。
+扫描当前项目，并初始化公共项目环境档案，不修改业务代码。
 
 列出当前项目可用的 Skill，以及每个 Skill 适合处理的任务。
 

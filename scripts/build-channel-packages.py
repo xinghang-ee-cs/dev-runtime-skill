@@ -36,11 +36,11 @@ def build(output):
     plugin = {"plugin.json": json_bytes({
         "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
         "name": NAME, "version": version, "author": {"name": "xinghang-ee-cs"},
-        "description": "Plan, implement, test and inspect project changes.",
+        "description": "Plan, implement, test and inspect project changes, inspect environments, build UI or personalize communication.",
         "extensions": {"com.openai": {"interface": {"displayName": "Runtime Skills",
             "shortDescription": "Plan, build, test and inspect", "category": "Productivity",
-            "longDescription": "Plan project changes, implement approved work, verify delivery and diagnose code defects.",
-            "developerName": "xinghang-ee-cs", "capabilities": ["Planning", "Implementation", "Testing", "Code inspection"],
+            "longDescription": "Plan project changes, implement approved work, verify delivery diagnose defects, inspect environments, build UI and adapt communication to user preferences.",
+            "developerName": "xinghang-ee-cs", "capabilities": ["Planning", "Implementation", "Testing", "Code inspection", "Communication preferences", "Project environment", "UI/UX"],
             "logo": "./assets/icon.svg", "composerIcon": "./assets/icon.svg",
             "websiteURL": manifest["repository"]["url"], "supportURL": manifest["repository"]["url"] + "/issues",
             "defaultPrompt": ["只读检查当前项目的 Git 变更。"]}}}
@@ -61,13 +61,13 @@ def build(output):
 name: runtime-skills
 display_name: 开发规划与交付
 display_name_en: Runtime Skills
-description: 开发规划、按合同实现、测试验收、代码诊断。按当前任务选择对应 Skill。
-description_zh: 为项目做规划、实现、验收或代码检查。
-description_en: Plan, implement, test or inspect project changes.
+description: 开发规划、按合同实现、测试验收、代码诊断、环境识别、页面交互和沟通偏好管理。按当前任务选择对应 Skill。
+description_zh: 为项目做规划、实现、验收、代码检查、环境识别、页面交互或调整沟通偏好。
+description_en: Plan, implement, test, inspect code and environments, build UI or adapt communication.
 version: "{version}"
 author: "xinghang-ee-cs"
 ---
-按任务选一项并完整读取对应治理文件。规划用 planning，实现用 long，验收用 testing，诊断用 inspection。
+按任务选一项并完整读取对应治理文件。规划用 planning，实现用 long，验收用 testing，诊断用 inspection，沟通偏好用 user-interaction-profile，环境识别用 project-environment，页面交互用 ui-ux-implementation。跨 Skill 引用按下表定位目录，SKILL.md 对应 governance.md。
 文件内 references/、scripts/、assets/ 相对该治理文件所在目录解析。项目状态记录在用户的实际项目。
 跨阶段按所选 Skill 的 handoff 切换。首次使用可要求“只读检查当前项目的 Git 变更”。
 
