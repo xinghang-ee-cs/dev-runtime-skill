@@ -5,7 +5,9 @@ description: 识别本地开发环境与项目工具链，维护项目公共环�
 
 # 项目环境识别
 
-本 Skill 是项目公共环境的唯一写入方。其他 Skill 只读所需部分。无须启动期次。默认使用项目根目录下的 `.runtime/project-environment/`，不写 Skill 目录、不上传。检查现有忽略策略，未忽略时提醒项目所有者，不改已有版本策略。只读任务不落盘。
+本 Skill 是项目公共环境的唯一写入方。其他 Skill 只读所需部分。无须启动期次。默认使用项目根目录下的 `.runtime/project-environment/`，不写 Skill 目录、不上传。只读任务不落盘。
+
+首次写入前在目标项目运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project .`，仅为项目本地生成物设置 Git 忽略。插件独立使用时，快照脚本会补建缺失的 `.runtime/.gitignore`。在 Git 项目用 `git check-ignore` 核实，若未隔离或已被跟踪，报告并暂停私有信息写入，不改变已跟踪文件。
 
 | 文件 | 内容 | 更新时机 |
 | --- | --- | --- |

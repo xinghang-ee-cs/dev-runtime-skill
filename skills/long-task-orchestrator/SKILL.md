@@ -5,6 +5,8 @@ description: 执行已确认的 Planning Handoff、恢复在途开发、处理 T
 
 # Long 开发执行
 
+通用 Skill 在用户目录共用。首次写入前从目标项目执行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project . --artifact <本期运行目录>/`，按需重复 `--artifact` 指定新增交接、验证记录等非源码产物。工具缺失时用 Git 本地排除规则精确登记。用 `git check-ignore` 核实，保留源码、测试代码与既有跟踪状态。混合目录仅排除具体产物。只读时不写。
+
 ## 选择入口
 
 - 正式开发按 [优先级](references/00-runtime-priority-rules.md) 和 [准入检查](references/landing-checklist-preflight.md) 核对当前合同。只在有实现授权时写入，不按任务数量拆分或凑数。

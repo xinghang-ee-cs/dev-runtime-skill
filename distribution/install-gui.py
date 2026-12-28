@@ -16,12 +16,13 @@ def install(agent):
         webbrowser.open((kit / "INSTALL.md").as_uri())
         return
     args = [sys.executable, str(kit / "install.py"), agent]
-    if agent != "codex":
-        doubao = agent == "doubao"
-        path = filedialog.askdirectory(title="选择已有 workspace/.user_skills" if doubao else "选择项目目录")
+    if agent == "doubao":
+        path = filedialog.askdirectory(title="选择已有 workspace/.user_skills")
         if not path:
             return
-        args.extend(["--skills-root" if doubao else "--project", path])
+        args.extend(["--skills-root", path])
+    if channel.get() and agent != "codex":
+        args.extend(["--channel", channel.get()])
     try:
         proc = subprocess.Popen(args)
     except OSError as exc:
@@ -43,8 +44,13 @@ def install(agent):
     check()
 
 
+channel = tk.StringVar(value="")
+tk.Label(root, text="用户级安装的更新渠道（插件由客户端管理）").pack(pady=(10, 3))
+for label, value in [("沿用安装包或已有设置", ""), ("仅跟踪稳定版", "stable"),
+                     ("跟踪预发布版", "prerelease"), ("固定本次安装版本", "pinned")]:
+    tk.Radiobutton(root, text=label, variable=channel, value=value).pack(anchor="w", padx=16)
 buttons = []
-for name, agent in [("Codex", "codex"), ("DeepSeek Harness", "dsh"), ("WorkBuddy", "workbuddy"),
+for name, agent in [("本机用户安装（Codex / dsh / WorkBuddy）", "user"), ("仅安装 Codex 市场插件", "codex"),
                     ("豆包工作独立端", "doubao"), ("ChatGPT 工作区安装说明", "chatgpt")]:
     button = tk.Button(root, text=name, command=lambda target=agent: install(target), width=36)
     button.pack(padx=16, pady=4)

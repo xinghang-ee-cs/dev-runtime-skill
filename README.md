@@ -6,26 +6,33 @@ A project-neutral set of Agent Skills for planning, implementation, testing, and
 
 ## Quick install
 
-For the optional prerelease plugins, use the [plugin and desktop installation guide](distribution/INSTALL.md) for ChatGPT, Codex, DeepSeek Harness, WorkBuddy and Doubao Work.
+Install once per user with the current installer and Python 3.10+. Clients that support `~/.agents/skills/` share these Skills across projects.
 
-The easiest option is to send this prompt to the Agent working in the target project:
-
-```text
-Install Runtime Skills in the current project from https://github.com/xinghang-ee-cs/dev-runtime-skill.
-Skills: planning-layer-runtime, long-task-orchestrator, testing-layer-runtime, ai-code-inspection
-
-Inspect the current execution platform, project instruction files, and existing Skill directories to determine every Agent platform and installation destination used by this project. Do not ask me to choose a platform: use .agents/skills for Codex; use .claude/skills for Claude Code; for GitHub Copilot, reuse an existing supported project directory and use .agents/skills when sharing with Codex. When evidence shows multiple platforms, install every destination in one operation.
-
-If the source repository is not local, obtain its latest stable Release in a temporary directory. From the source repository run:
-python scripts/runtime-skills.py install --release latest --project "<target-project-root>" --skill planning-layer-runtime --skill long-task-orchestrator --skill testing-layer-runtime --skill ai-code-inspection --destination "<automatically-detected Skill root>"
-Repeat --destination for every detected installation directory. Do not create AGENTS.md or CLAUDE.md for installation. Reuse equivalent existing instructions; if routing is missing, update only one existing instruction file used by the current platform, using the bounded, marker-delimited block described below. Never copy this repository's AGENTS.md or append duplicates. Finish with:
-python "<target-project-root>/.runtime-skills/runtime-skills.py" verify --project "<target-project-root>"
-Report the detected platforms, destinations, Release, Skill versions, and verify result. Do not modify business code, deploy, commit, or push.
+```bash
+python scripts/runtime-skills.py install --release latest
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" verify
 ```
 
-When available in the selected release, add as needed `--skill project-environment`, `--skill ui-ux-implementation`, `--skill user-interaction-profile`.
+Use `install --channel prerelease` for public previews. Omitting `--skill` selects every Skill in that release. See the [desktop and plugin guide](distribution/INSTALL.md) for additional clients.
 
-The AI must perform platform detection, destination selection, installation, and verification itself. See the [detailed installation guide](#install-in-an-agent-project) for partial installations and existing-project migration.
+Before writing project data for the first time, run the following from that project. Skip initialization for read-only work.
+
+```bash
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project .
+```
+
+The installer keeps the Skills, update tool and lock in your user directory. Each project owns its environment, preferences, plans, phase records, reports and evidence. Git ignores `.runtime/` by default. Repeat `--artifact "relative/path"` for additional generated files. Use a trailing slash for a dedicated output directory. Keep source, tests, unrelated files and existing tracking intact.
+
+### Uninstall old project copies
+
+Verify your user installation first. Run the first command from the old project to preview changes. Run the second to apply them.
+
+```bash
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" uninstall-project --project .
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" uninstall-project --project . --apply
+```
+
+Removal covers verified managed Skills, the project sync script and its lock. It preserves other Skills, user installations, project instructions, source and Runtime data. Missing locks leave files untouched. Active phases, local changes and unsafe paths block removal. Removing previously tracked copies produces visible Git deletions. The tool never stages or commits them.
 
 ## Start in one sentence
 
@@ -84,20 +91,13 @@ The repository has two version levels: a GitHub Release identifies one bundle sn
 
 Use [`skills-manifest.json`](skills-manifest.json) for the current bundle, per-Skill versions, and release channel. The system-risk testing update is available in the stable Release selected by `latest`. Testing owns integration, online runtime and deployment verification, while Long implements the requested tests, CI bindings and fixes. See [system risk testing](skills/testing-layer-runtime/references/07-system-risk-testing.md) for the coverage gate and existing-Runtime migration.
 
-An installed target project receives:
-
-```text
-runtime-skills.lock.json               # release, commit, Skill versions, destinations, hashes
-.runtime-skills/runtime-skills.py      # project-local synchronization entry point
-```
-
-Commit the lock file in the target project. It binds copies under `.agents/skills/`, `.claude/skills/`, and other platform directories to the same Release so different Agents cannot silently use mixed versions.
-
-Before the first Runtime Skill use in each Agent session, run:
+The shared installation uses `~/.agents/runtime-skills.lock.json` and `~/.agents/.runtime-skills/runtime-skills.py`. Run the following once before first use in each session.
 
 ```bash
-python .runtime-skills/runtime-skills.py sync --project .
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" sync
 ```
+
+With sync tool 0.2.0+, use `python "$HOME/.agents/.runtime-skills/runtime-skills.py" channel --set prerelease` to follow public previews. Use `stable` for stable releases or `pinned` for local verification only. Older locks default to `stable`. Updates run when `sync` is invoked.
 
 Compatible patch updates are applied automatically by default. Minor and major updates are reported for confirmation. GitHub publicly exposes only the newest patch Release and tag within each `MAJOR.MINOR` series; superseded Release records are retained as drafts, while older `MAJOR.MINOR` series remain public for staged rollout. Local modifications or destination drift stop replacement. Pin an active phase so Planning, Long, and Testing keep using the same rules, then unpin after the phase closes.
 
@@ -105,11 +105,11 @@ See [Versioning and updates](src/content/docs/reference/versioning-and-updates.m
 
 ### Release tags and a copy-ready Skill + Runtime migration prompt
 
-GitHub Release tags use `vMAJOR.MINOR.PATCH`; the manifest records versions and the release channel. Use `latest` to follow the latest published stable Release; prerelease candidates require explicit selection. On a new patch, the release workflow archives older patch Releases in the same `MAJOR.MINOR` series as drafts and removes their public tags. Different series remain available for staged rollout. The target project lock records its actual installation.
+GitHub Release tags use `vMAJOR.MINOR.PATCH`. The manifest records versions and the release channel. Use `latest` to follow stable releases. Previews require explicit selection. Superseded patches become drafts and lose their public tags. Other series remain public for staged rollout. Check `~/.agents/runtime-skills.lock.json` for the shared installation or the project lock for isolated copies.
 
 Updating Skill files does not upgrade Runtime state already created inside a project. The `v1.0.0` forward ledgers and validation receipts remain the compatibility boundary for unfinished pre-1.0 phases. v1.1 adds Bugfix Cases without rewriting closed historical phases: new confirmed defects create `bugfix-case/v1` alongside the originating phase, while existing 00–15 files remain untouched.
 
-Paste the following prompt directly into the Agent that is working in the target project. It handles the managed/unversioned Skill copies and the current project's unfinished legacy Runtime state. It uses the latest stable Release as-is.
+Use the following prompt for a legacy project migration and any unfinished Runtime state. For routine user updates, run `sync` as shown above.
 
 ```text
 Adopt or update Runtime Skills in the current project.
@@ -119,7 +119,7 @@ Target Release: latest stable, unless I explicitly provide a vMAJOR.MINOR.PATCH 
 
 Take responsibility for the workflow from inspection through verification. Treat the current project root as the only target; do not ask me to move or edit files manually.
 
-1. Inspect runtime-skills.lock.json, .runtime-skills/runtime-skills.py, AGENTS.md, CLAUDE.md, and supported project-level Skill roots such as .agents/skills/, .claude/skills/, and .github/skills/. Identify the currently installed Runtime Skills, every destination copy, the Agent platforms in use, local Git changes, and any active phase pin. Do not scan unrelated projects.
+1. Check the shared installation and lock under ~/.agents first. Inspect the current project's runtime-skills.lock.json, .runtime-skills/runtime-skills.py, AGENTS.md, CLAUDE.md and existing Skill directories. Prefer the user installation. Identify the effective version, platforms, local Git changes and active phase pins. Do not scan unrelated projects.
 2. If the lock file exists, treat this as a managed installation even when the project-local synchronization entry point or a managed copy is missing. When the entry point is healthy, first run verify and remote status, then run diff against the requested Release. When it is missing or verify reports drift, use a temporary trusted copy of the tool from the locked/requested Release to diagnose it; do not reclassify the project as an unmanaged installation or repair it without approval. Apply a compatible patch through sync. For a minor or major change, summarize the affected Release, Skill versions, added/modified/removed files, and compatibility impact, then wait for my explicit confirmation before running update with the required --allow level. Never silently bypass an active phase pin: normally defer the update; when the requested major update is specifically needed to migrate an unfinished legacy Runtime, offer one controlled transition for explicit confirmation—record the old lock/pin and Runtime sources, unpin with the tool, perform the approved update and steps 7–10, then pin the active phase to the new bundle again. If I do not approve that transition, leave everything pinned and unchanged.
 3. If Runtime Skill directories exist without a lock file, treat them as unmanaged legacy copies. Obtain the requested stable Release from the source repository in a temporary location. Infer the exact existing Skill names and destination roots without adding or removing Skills. Run the install command once without --overwrite-local-changes so the tool reports the incoming additions, modifications, and removals. Show that comparison and wait for my explicit approval before rerunning with --overwrite-local-changes to adopt the Release, create runtime-skills.lock.json, and install .runtime-skills/runtime-skills.py.
 4. If neither a managed installation nor legacy Runtime Skill copies exist, treat it as a first installation. Determine the Agent platform from the current execution platform, project instruction files, and existing platform directories; do not ask me to choose a platform. Ask only for a Skill selection that cannot be determined from the request or current project, then proceed directly with the repository's installation flow.
@@ -133,90 +133,15 @@ Take responsibility for the workflow from inspection through verification. Treat
 
 For an exact managed update, the synchronization commands accept a public Release tag directly. Superseded patch records are drafts and their tags are removed, so they cannot be selected; choose the newest patch in that `MAJOR.MINOR` series. Moving from a pre-1.0 Release requires explicit `update --allow major`; `sync` will report it but will not silently cross that boundary. Do not use a tag that has not been published as a GitHub Release.
 
-## Install in an Agent project
+## Optional project installation for legacy clients
 
-No manual file copying is required. Give the Agent read access to this repository and write access to the target project, then run the initialization prompt below. The Agent should invoke the synchronization tool instead of maintaining an unversioned copy workflow.
-
-The user only needs to provide a target project name, local path, or repository URL plus the Skills to install. The Agent determines the platform and destinations from the current execution platform, project instruction files, and existing Skill directories. With sufficient permissions, it locates the project, copies each selected Skill as a complete directory, and adapts it without requiring the user to choose a platform or move or edit files manually.
-
-| Agent | Project skill location | Project instructions | Official documentation |
-| --- | --- | --- | --- |
-| OpenAI Codex | `.agents/skills/<skill-name>/` | Reuse an existing project instruction file when needed; installation does not create one | [Codex Skills](https://developers.openai.com/codex/skills), [AGENTS.md](https://developers.openai.com/codex/guides/agents-md) |
-| Claude Code | `.claude/skills/<skill-name>/` | Reuse an existing `CLAUDE.md` when needed; do not add an import of this repository's `AGENTS.md` | [Claude Code Skills](https://code.claude.com/docs/en/skills), [CLAUDE.md and AGENTS.md](https://code.claude.com/docs/en/memory#agents-md) |
-| GitHub Copilot | `.agents/skills/<skill-name>/` is recommended when sharing with Codex; `.github/skills/` and `.claude/skills/` are also supported | Reuse an existing project instruction file when needed; installation does not create one | [Copilot Agent Skills](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [repository instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions) |
-
-The installation created by the Agent can look like this when all three platforms are used:
-
-```text
-your-project/
-├── runtime-skills.lock.json
-├── .runtime-skills/
-│   └── runtime-skills.py
-├── .agents/skills/             # Codex + GitHub Copilot
-│   ├── ai-code-inspection/
-│   ├── planning-layer-runtime/
-│   ├── long-task-orchestrator/
-│   └── testing-layer-runtime/
-└── .claude/skills/             # Claude Code
-    ├── ai-code-inspection/
-    ├── planning-layer-runtime/
-    ├── long-task-orchestrator/
-    └── testing-layer-runtime/
-```
-
-The Agent installs only the directories required by the automatically detected platforms; when evidence shows multiple platforms, it writes every corresponding destination in the same installation. Existing project instructions are preserved. Reuse equivalent routing; if it is missing, update only one existing instruction file used by the current platform. Do not create instruction files during installation, updates, first use, or Runtime initialization unless the user explicitly requests them. Multiple Skill destinations do not require multiple instruction files.
-
-Use at most one block between `<!-- runtime-skills:begin -->` and `<!-- runtime-skills:end -->`, limited to 10 nonempty lines and 1200 characters. Update it in place; when it already matches, make no edit. Omit uninstalled Skills from this example:
-
-```markdown
-<!-- runtime-skills:begin -->
-Use runtime-skills.lock.json for installed Skill paths and versions.
-Before first use in a session: python .runtime-skills/runtime-skills.py sync --project .
-Planning: planning-layer-runtime; implementation: long-task-orchestrator.
-Verification: testing-layer-runtime; review/diagnosis: ai-code-inspection.
-Read the selected SKILL.md and only its required references.
-<!-- runtime-skills:end -->
-```
-
-Do not copy Skill bodies, lifecycle rules, scan results, or this repository's GitHub delivery rules into project instructions. Do not create per-Skill, per-destination, or nested copies. Report existing duplicate files before proposing cleanup; preserve project-owned content.
-
-Claude Code does not require a new `AGENTS.md` or `CLAUDE.md` for Skill installation. If the target already uses either file, keep it and add only a short routing note when needed.
-
-## Install and initialize the target project
-
-Run this prompt from this Skill repository. The AI performs the complete installation and adaptation; the user does not copy files manually:
-
-```text
-Install and initialize Runtime Skills for the following target project:
-- Target project: <required project name, local path, or repository URL>
-- Skills to install: <one or more exact Skill names>
-
-Take responsibility for the complete initialization. Do not ask me to copy, paste, or edit installation files manually.
-Use the supplied project name or address to search the workspaces and repositories you can access. If exactly one matching local project is found, continue automatically. Ask me only when the target is missing, ambiguous, or outside your permissions.
-Confirm internally that the source is this Skill repository and that the destination is the matched target project before writing.
-Inspect the current execution platform, the target project's AGENTS.md and CLAUDE.md, and existing .agents/skills/, .claude/skills/, and .github/skills/ directories. Determine the actual Agent platforms and installation destinations without asking me to choose a platform. Use .agents/skills for Codex; use .claude/skills for Claude Code; for GitHub Copilot, reuse an existing supported project directory and use .agents/skills when sharing with Codex. Use every corresponding destination when evidence shows multiple platforms.
-If the source repository is not local, obtain its latest stable Release in a temporary directory. From the source repository run `python scripts/runtime-skills.py install --release latest --project "<target-project-root>"`, repeating `--skill <name>` for every selected Skill and `--destination <directory>` for every automatically detected destination. This operation must also create runtime-skills.lock.json and the project-local synchronization entry point.
-Do not create `AGENTS.md` or `CLAUDE.md` solely for this installation. Reuse equivalent instructions; if routing is missing, update only one existing instruction file used by the current platform with a block between `<!-- runtime-skills:begin -->` and `<!-- runtime-skills:end -->` (at most 10 nonempty lines and 1200 characters). Update it in place and leave matching content unchanged. Never copy this repository's full `AGENTS.md`, overwrite project instructions, or create duplicate or nested instruction files.
-Do not copy this repository's README files, src/, public/, package.json, package-lock.json, astro.config.mjs, tsconfig.json, .github/workflows/, or any other documentation-site files.
-Scan only the target project, list the installed Skills, and adapt the shared environment profile or bootstrap files using facts from that project.
-Do not create task/phase Runtime state before its skill entry gate is satisfied.
-Do not modify business code, run database migrations, deploy, commit, or push.
-Run `python "<target-project-root>/.runtime-skills/runtime-skills.py" verify --project "<target-project-root>"`. Report the automatically detected platforms, installed Release, commit, every Skill version and destination; copied, merged, and initialized files; detected components, languages, frameworks, persistence, test tools, CI workflows, and validation commands; and any unresolved facts.
-```
-
-AI initialization means locating the named target, installing the selected Skill packages, merging the Agent entry instructions, and adapting Skill-owned profiles or bootstrap files. It does not migrate this repository or its documentation site into that project.
-
-You can also run the tool directly from this repository. For example, to install for both Codex and Claude Code:
+Pass `--project` only for an explicitly requested project copy. Repeat `--destination` for multiple clients. Git ignores the installation lock, sync tool and individual managed Skill directories by default. Existing managed projects can continue using `python .runtime-skills/runtime-skills.py sync --project .` with their own lock.
 
 ```bash
-python scripts/runtime-skills.py install \
-  --release latest \
-  --project /path/to/your-project \
-  --skill planning-layer-runtime \
-  --skill long-task-orchestrator \
-  --destination .agents/skills \
-  --destination .claude/skills
+python scripts/runtime-skills.py install --release latest --project /path/to/project --skill planning-layer-runtime --destination .agents/skills --destination .claude/skills
 ```
+
+Installation never creates project instruction files. Preserve existing instructions. If needed, maintain one block delimited by `<!-- runtime-skills:begin -->` and `<!-- runtime-skills:end -->` in an existing file used by the client, with up to 10 non-empty lines and 1,200 characters. Skip unchanged blocks. See [Installation and project setup](src/content/docs/tutorials/getting-started.md).
 
 ## Use the skills
 

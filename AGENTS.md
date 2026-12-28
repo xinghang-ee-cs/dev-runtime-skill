@@ -38,25 +38,26 @@ Agent 必须扫描目标仓库实际存在的 Skill 目录，先读取每个候�
 ## 3. 版本检查、同步与期次锁定
 
 - `skills-manifest.json` 是仓库当前版本事实的唯一来源；不得从 `package.json`、README、`SKILL.md` 或文件修改时间推断 Skill 版本。
-- 目标项目必须提交根目录 `runtime-skills.lock.json`。它记录来源 Release、commit、每个 Skill 版本、全部安装位置和内容摘要；不同 Agent 平台不得维护彼此独立的版本事实。
-- 目标项目存在锁文件时，每个 Agent 会话第一次使用任一 Runtime Skill 前，先运行 `python .runtime-skills/runtime-skills.py sync --project .`。同一会话且锁文件未变化时不重复检查。
+- 后续版本默认在用户侧注册一次。共用 `~/.agents/skills/`、`~/.agents/.runtime-skills/runtime-skills.py` 和 `~/.agents/runtime-skills.lock.json`。锁记录来源、commit、各 Skill 版本、安装位置和内容摘要。项目默认不复制它们或提交安装锁。
+- 每个 Agent 会话第一次使用已安装的 Runtime Skill 前，运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" sync`。已有独立项目锁时沿用 `python .runtime-skills/runtime-skills.py sync --project .`。同一会话且锁文件未变化时不重复检查。
+- 遵循锁文件 `policy.channel`。`stable` 只跟踪稳定版，缺失时默认使用该渠道。`prerelease` 只跟踪公开预发布版。`pinned` 只做本地校验，期次 `unpin` 不改变此设置。未经用户指定不切换渠道。
 - `sync` 只在无本地漂移、无期次锁定且更新为兼容补丁版本时自动更新。次版本或主版本变化必须先展示版本差异并取得用户确认。
 - 插件及多 Agent 渠道安装包只发布为预发布版，禁止直接进入稳定渠道或成为 GitHub Latest。预发布修订版仅可归档同系列旧预发布版，保留公开稳定版及其 Tag。
 - 同一 `主版本.次版本` 系列发布新修订版本后，只向用户公开最新的 Release 和 Tag；旧修订版 Release 转为 Draft 保留维护记录，公开 Tag 删除。不同 `主版本.次版本` 系列继续公开保留，用于梯度灰度。
 - 任何受管 Skill 或同步工具与锁文件摘要不一致时，停止自动覆盖，先运行 `diff` 并让用户决定保留本地修改还是采用发布版本。
-- 新期次开始前先完成同步，再运行 `pin --reason <期次或任务标识>`。从 Planning 建立期次开始，到 Long、Testing 和期次关闭之间保持同一版本；不得在活动期次中途自动换版。
+- 新期次开始前先完成同步，再从项目根目录运行 `pin --project . --reason <期次或任务标识>`。共用安装的期次记录保存在项目 `.runtime/runtime-skills/`，用户锁只保留匿名锁定标识。任一期次活动时暂停共享更新，结束时仅对对应项目运行 `unpin --project .`。
 - 只有期次已经关闭，或用户明确批准迁移并接受重新校验现有 Runtime/合同后，才运行 `unpin` 并更新。
 - 网络或 GitHub 不可用时，至少运行 `verify`。本地副本全部匹配锁文件时可以继续使用已锁版本，但必须报告没有完成远端更新检查。
 
-## 4. 安装到外部项目
+## 4. 用户侧注册和项目初始化
 
-1. 优先运行 `scripts/runtime-skills.py install --release latest`，由同步工具从最新稳定 Release 复制完整 Skill 目录、安装目标项目级同步入口并生成锁文件；不要以手工复制作为正常安装流程。只有维护者明确验证未发布内容时才使用 `--source`。
+1. 默认运行 `python scripts/runtime-skills.py install --release latest`，安装最新稳定版到本机用户目录。明确指定渠道或维护者验证工作区内容时使用相应的 `--channel` 或 `--source`。后续版本更新同一份用户安装。
 2. 安装时同时复制 `SKILL.md`、`agents/` 元数据、references、Profiles、模板和必要 Runtime bootstrap 资产；不要只复制单个 `SKILL.md`。
-3. 多平台共用时，在同一次安装中传入全部目标 Skill 根目录。工具必须把所有副本绑定到同一锁文件和同一 Release。
+3. 各项目只保存自身环境、偏好、规划、运行状态和证据。只读不落盘。首次获准写入前运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project .`。用可重复的 `--artifact <项目相对路径>` 精确忽略额外的非源码产物，专用目录以 `/` 结尾。优先使用本地 Git 排除规则。不得整目录屏蔽源码、测试、项目文档或无关 Skill，保留已跟踪文件。用 `git check-ignore` 与 `git status` 核实。
 4. 不复制其他项目已经填写的环境事实或运行状态。`ai-code-inspection` 安装包中的 `assets/runtime-templates/` 只作为初始化源；首次使用时在目标项目根目录创建 `.runtime/ai-code-inspection/`，检查状态从空闲模板开始，公共环境由 `project-environment` 维护。
 5. 安装、更新和首次使用 Skill 都不自动创建 `AGENTS.md`、`CLAUDE.md` 或其子目录副本，也不复制本文件。已有指令文件且确需补充路由时，只选择当前平台实际读取的一个文件，保留项目原文，复用已有等价说明；仅由用户明确要求创建项目入口文件时才新建指令文件。
-6. 根据目标 Agent 平台和项目约定选择项目级 Skill 目录。可能的目录例如但不限于 `.skills/`、`.agents/skills/`、`.claude/skills/`、`.codex/skills/`。
-7. 实际路径由所使用的 Agent 平台和项目约定决定；不得把任一示例目录视为唯一安装方式。
+6. 仅在明确要求独立安装时传入 `install --project <项目目录>`，按平台传入 `--destination`。多平台写入同一个项目锁，默认忽略受管副本、同步入口和锁。
+7. 旧项目卸载使用用户侧脚本 `uninstall-project --project <项目目录>` 预览，明确要求执行时加 `--apply`。仅移除锁记录内且摘要一致的受管安装，不移除任何项目资源、运行数据、规划、证据、其他 Skill 或用户侧安装。无锁不删，漂移先报告。
 8. 平台没有固定 Skill 目录时，优先复用目标项目已有的指令文件声明 Skill 位置；没有现成指令文件时不要新增 `AGENTS.md`，由 Skill 目录和简短描述承担发现。
 
 ### 入口说明的最小化与幂等
@@ -188,7 +189,7 @@ Issue + ai-code-inspection 诊断/合同
 
 ## 11. 外部用户快速开始
 
-1. 使用同步工具安装所需 Skill，并把 `runtime-skills.lock.json` 提交到目标项目。
+1. 使用同步工具安装到用户目录一次。新项目复用本机安装，首次写入前运行 `init-project`。
 2. 如果项目已有入口指令文件，只合并一次精简的适用路由；不要把本 `AGENTS.md` 整体复制到目标项目，也不要为安装单独创建 `AGENTS.md`。
 3. 运行 `verify`，确认所有 Agent 平台副本与锁文件一致。
 4. 让 Agent 扫描项目并初始化公共环境索引和所需 Runtime 目录。

@@ -97,12 +97,24 @@ class ChannelPackages(unittest.TestCase):
             with patch.object(sys, "argv", ["install.py", "dsh", "--project", project]):
                 installer["main"]()
             command = run.call_args_list[0].args[0]
+            self.assertEqual(command[command.index("--channel") + 1], "prerelease")
             self.assertEqual(command[command.index("--release") + 1], "v" + self.manifest["release_version"])
             self.assertEqual({command[i + 1] for i, arg in enumerate(command) if arg == "--skill"},
                              set(self.manifest["skills"]))
         guide = (self.kit / "INSTALL.md").read_text(encoding="utf-8")
         for name in ("install", "openai", "workbuddy"):
             self.assertIn(f"/download/v{self.manifest['release_version']}/runtime-skills-{name}.zip", guide)
+
+    def test_user_is_default_even_for_directory_clients(self):
+        installer = runpy.run_path(str(self.kit / "install.py"))
+        for agent in ([], ["dsh"], ["workbuddy"]):
+            with self.subTest(agent=agent), patch.object(Path, "home", return_value=self.output), \
+                    patch.object(subprocess, "run") as run, patch.object(sys, "argv", ["install.py", *agent]):
+                installer["main"]()
+                command = run.call_args_list[0].args[0]
+                self.assertNotIn("--project", command)
+                self.assertNotIn("--destination", command)
+                self.assertIn(str(self.output / ".agents"), run.call_args_list[1].args[0])
 
     def invoke(self, channel, *args):
         return subprocess.run([sys.executable, str(self.kit / "install.py"), channel, *args,
@@ -115,6 +127,7 @@ class ChannelPackages(unittest.TestCase):
             result = self.invoke(agent, "--project", str(project))
             self.assertEqual(result.returncode, 0, result.stderr)
         lock = json.loads((project / "runtime-skills.lock.json").read_bytes())
+        self.assertEqual(lock["policy"]["channel"], "prerelease")
         for name in self.manifest["skills"]:
             self.assertEqual(set(lock["skills"][name]["destinations"]),
                              {f".agents/skills/{name}", f".codebuddy/skills/{name}"})
