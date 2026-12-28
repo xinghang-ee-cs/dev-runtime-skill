@@ -5,6 +5,8 @@ description: 通用测试治理 Skill。用于 Long 交接后的联合测试、�
 
 # Testing 业务验收
 
+仅在获准写入时，在目标项目用 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project . --artifact <本期测试运行目录>/` 精确排除新建的非源码产物。证据、报告和 Case 在其他位置时重复 `--artifact <相对路径>`，混合目录只指定具体文件。工具不可用时用 Git 本地排除规则，执行 `git check-ignore` 核实。保留项目源码、自动化测试代码与既有跟踪状态。
+
 先确定入口。输入 `bugfix-case/v1` 时只按 [定向复验](references/06-bugfix-verification.md) 在 Case 目录工作，运行 `scripts/validate-bugfix-case.sh`（Windows 用 .ps1），关闭前加 `--expect-state closed`。上线后须复验原问题并检查同类型问题，未完成时明确提示下一步。其余期次按下列三步执行。
 
 ## 1. 分析范围

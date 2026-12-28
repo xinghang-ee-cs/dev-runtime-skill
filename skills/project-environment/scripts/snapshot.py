@@ -84,6 +84,13 @@ def write_snapshot(root, target=None, alias=None):
             "source": "ssh" if target else "local",
             "observed_at": datetime.now(timezone.utc).isoformat(), "facts": facts}
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Standalone installs may have no sync tool or Git repository yet.
+    ignore = root / ".runtime" / ".gitignore"
+    if ignore.is_symlink():
+        raise ValueError("Unsafe Runtime ignore file")
+    if not ignore.exists():
+        with ignore.open("x", encoding="utf-8") as stream:
+            stream.write("*\n")
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w",
                                      encoding="utf-8") as output:
         tmp = Path(output.name)

@@ -29,10 +29,12 @@ def install_skills(args):
         if root is None or not root.is_dir() or root.resolve().parts[-2:] != ("workspace", ".user_skills"):
             raise ValueError("Pass --skills-root pointing to the existing workspace/.user_skills of the active Doubao Work environment.")
         project, destination = root.resolve().parent, ".user_skills"
+    elif args.project is None:
+        project, destination = (Path.home() / ".agents").resolve(), "skills"
     else:
-        project = (args.project or Path.cwd()).resolve(strict=True)
+        project = args.project.resolve(strict=True)
         destination = {"dsh": ".agents/skills", "workbuddy": ".codebuddy/skills"}[args.agent]
-    if not project.is_dir():
+    if destination != "skills" and not project.is_dir():
         raise ValueError(f"Project directory does not exist: {project}")
     lock_path = project / "runtime-skills.lock.json"
     managed = set()
@@ -49,8 +51,11 @@ def install_skills(args):
         if args.agent == "dsh" and (project / ".dsh" / "skills" / name).exists():
             raise ValueError(f"A higher-priority .dsh/skills/{name} already exists in this project.")
     tool = KIT / "scripts" / "runtime-skills.py"
-    command = [sys.executable, str(tool), "install", "--project", str(project),
-               "--destination", destination]
+    command = [sys.executable, str(tool), "install"]
+    if destination != "skills":
+        command.extend(["--project", str(project), "--destination", destination])
+    if args.channel or not lock_path.exists():
+        command.extend(["--channel", args.channel or manifest["repository"]["channel"]])
     if args.source:
         command.extend(["--source", str(args.source.resolve(strict=True))])
     else:
@@ -64,15 +69,20 @@ def install_skills(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("agent", choices=("codex", "dsh", "workbuddy", "doubao"))
-    parser.add_argument("--project", type=Path, help="Existing dsh or WorkBuddy project (default: current directory)")
+    parser.add_argument("agent", nargs="?", default="user", choices=("user", "codex", "dsh", "workbuddy", "doubao"),
+                        help="Default: shared user Skills. Use codex for the optional marketplace plugin")
+    parser.add_argument("--project", type=Path, help="Opt into legacy project copies for dsh or WorkBuddy")
     parser.add_argument("--skills-root", type=Path, help="Active Doubao Work workspace/.user_skills")
+    parser.add_argument("--channel", choices=("stable", "prerelease", "pinned"),
+                        help="Future update policy for a new directory install (default: kit channel)")
     parser.add_argument("--source", type=Path, help="Use a local source checkout for maintainer verification")
     args = parser.parse_args()
     if args.project and args.agent not in ("dsh", "workbuddy"):
         parser.error("--project applies only to dsh and workbuddy")
     if args.skills_root and args.agent != "doubao":
         parser.error("--skills-root applies only to doubao")
+    if args.channel and args.agent == "codex":
+        parser.error("Codex plugin updates are managed by the plugin manager")
     if args.source and args.agent == "codex":
         parser.error("Codex installs the plugin packaged in this kit")
     try:

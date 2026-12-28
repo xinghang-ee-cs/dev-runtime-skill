@@ -70,6 +70,7 @@ project_current_baseline_path: <项目当前事实基线文件>
 规则：
 
 - 优先复用目标项目已有规划目录、期次组织方式和当前事实文件。
+- 只读不落盘。首次写入前在目标项目运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project .`，重复 `--artifact <相对路径>` 排除新增规划文档、图、基线、需求池和期次状态。仅当目录专用于生成产物时可按目录排除（路径以 `/` 结尾）。工具不可用时在 Git 本地排除文件中精确登记。用 `git check-ignore` 核实，保留项目源码、其他文档与既有跟踪状态。
 - 若项目尚无对应位置，只在本次职责确实需要时创建最小项目级路径，并将真实路径写入 `.runtime/planning-layer-runtime/project-profile.yaml` 或当前 Planning Context。
 - 优先复用项目正式规划根目录下已有的需求池等价文件；不存在时，`<requirement_pool_path>` 绑定为 `<planning_root>/REQUIREMENT-POOL.md`，仅在第一次真实写入延期需求时创建，不预建空文件。
 - 路径选择必须来自目标项目事实，不得默认使用本 Skill 来源项目的目录、期次名称或文档位置。

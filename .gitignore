@@ -1,4 +1,7 @@
 /build/channel-packages/
+/.runtime/
+/.runtime-skills/
+/runtime-skills.lock.json
 node_modules/
 dist/
 .astro/

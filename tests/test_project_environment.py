@@ -23,6 +23,7 @@ class ProjectEnvironmentTests(unittest.TestCase):
             path = snapshot.write_snapshot(self.root)
             remote.assert_not_called()
         self.assertEqual(path.as_posix(), ".runtime/project-environment/local.json")
+        self.assertEqual((self.root / ".runtime/.gitignore").read_text().strip(), "*")
         data = json.loads((self.root / path).read_bytes())
         self.assertEqual(data["source"], "local")
         self.assertTrue(data["facts"]["system"])

@@ -16,7 +16,7 @@ description: 了解用户明确表达的开发经历、熟悉领域和沟通偏�
 
 ## 本地保存与控制
 
-默认只在当前对话使用。用户明确要求记住或维护长期偏好时，才在项目私有的 `.runtime/user-interaction-profile/profile.yaml` 保存最小字段。写入前检查忽略和跟踪状态。路径已跟踪、未隔离、多人共用且无法确认归属或不可写时，只在本轮应用并说明未保存。不要自行修改版本控制策略或通过账号、邮箱、设备识别用户。
+默认只在当前对话使用。用户明确要求记住或维护长期偏好时，才在项目私有的 `.runtime/user-interaction-profile/profile.yaml` 保存最小字段。写入前在目标项目运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project .`，或在本地 Git 排除文件中精确忽略 `/.runtime/`。用 `git check-ignore` 和 `git ls-files` 核实。路径已跟踪、未隔离、多人共用且无法确认归属或不可写时，只在本轮应用并说明未保存。不要改变已有跟踪状态或通过账号、邮箱、设备识别用户。
 
 ```yaml
 development_experience: "unknown"

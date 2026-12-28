@@ -5,6 +5,8 @@ description: 设计、实现或修订网页、应用页面、组件与交互，�
 
 # 页面与交互实现
 
+设计草稿、对比截图和交互验证记录等非源码产物留在目标项目。获准写入前运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project . --artifact <产物相对路径>`，多项重复传入。工具不可用时在 Git 本地排除文件中精确登记。用 `git check-ignore` 核实，保留源码、交付所需的资源与已有跟踪状态。只读不落盘。
+
 先区分设计、实现和验证。仅涉及后端或项目环境时不使用。只读公共 `.runtime/project-environment/project.md` 与 `.runtime/project-environment/local.json` 获取框架、组件和命令线索，按需核实当前源码。缺失时按项目证据工作，不维护环境副本。
 
 ## 先看本次 Agent 能做什么

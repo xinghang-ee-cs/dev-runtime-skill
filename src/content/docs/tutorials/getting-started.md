@@ -7,38 +7,33 @@ sidebar:
 
 ## 准备条件
 
-目标项目应当能被所选 Agent 打开，并允许在项目根目录维护 Skill 目录和 `runtime-skills.lock.json`。已有 Agent 指令文件时可以更新；没有时不需要为了安装 Runtime Skills 创建 `AGENTS.md`。执行安装的 Agent 还需要读取本仓库并运行 Python 3 标准库脚本。
+使用本仓库新版同步工具和 Python 3.10+。默认只需用户目录写权限。进入项目时按任务需要写入该项目的本地资料，安装不创建项目指令文件。
 
-## 1. 运行受管安装
-
-不要手工复制整个 `skills/`。从本仓库运行同步工具，明确选择 Skill 和每个 Agent 平台的目标根目录：
+## 1. 注册到本机用户目录
 
 ```bash
-python scripts/runtime-skills.py install \
-  --release latest \
-  --project /path/to/your-project \
-  --skill planning-layer-runtime \
-  --skill long-task-orchestrator \
-  --destination .agents/skills \
-  --destination .claude/skills
+python scripts/runtime-skills.py install --release latest
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" verify
 ```
 
-同步工具复制完整 Skill 包，不会漏掉 references、模板和 agent 元数据。多次提供 `--skill` 和 `--destination` 即可安装多个 Skill 和平台。
+`latest` 对应公开稳定版。首次安装也可用 `install --channel prerelease` 选择公开预发布版。按需重复传入 `--skill`，省略则安装该版本全部 Skill。后续使用同一个用户目录更新。
 
 ```text
-your-project/
+~/.agents/
   runtime-skills.lock.json
-  .runtime-skills/
-    runtime-skills.py
-  .runtime/
-    ai-code-inspection/        # 首次使用时按需初始化，不从其他项目复制
-  .agents/skills/
-    planning-layer-runtime/
-    long-task-orchestrator/
-  .claude/skills/
-    planning-layer-runtime/
-    long-task-orchestrator/
+  .runtime-skills/runtime-skills.py
+  skills/<skill-name>/SKILL.md
+your-project/
+  .runtime/                 # 本项目的环境、偏好和跨期状态
 ```
+
+在目标项目首次获准写入前执行以下命令。只读工作跳过。只初始化忽略规则，不复制 Skill。
+
+```bash
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project .
+```
+
+Git 默认忽略 `.runtime/`。在其他位置生成的规划、报告、测试证据和期次状态，按真实位置重复传入 `--artifact "相对路径"`。专用目录以 `/` 收尾。混合目录只列具体生成文件。优先写入本地 `.git/info/exclude`，无可用本地排除文件时写项目 `.gitignore`。用 `git check-ignore -v <路径>` 和 `git status --short` 核实，保留已有跟踪状态。
 
 ## 2. 复用已有项目路由
 
@@ -59,25 +54,18 @@ your-project/
 
 只有无法从仓库可靠判断的信息才需要询问。不要从另一个项目复制环境结论。
 
-## 4. 验证部署与版本
+## 4. 同步与卸载旧项目副本
 
-首先运行：
+新会话首次使用前运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" sync`。在目标项目开始期次时用同一脚本执行 `pin --project . --reason <期次标识>`，结束后执行 `unpin --project .`。详见[版本与更新机制](../../reference/versioning-and-updates/)。
+
+旧项目迁移时，先校验用户安装，再在项目根目录执行预览。仅在确认删除清单后加 `--apply`。
 
 ```bash
-python .runtime-skills/runtime-skills.py verify --project .
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" uninstall-project --project .
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" uninstall-project --project . --apply
 ```
 
-确认锁文件、同步工具和所选 Skill 的完整路径存在，例如：
-
-```text
-runtime-skills.lock.json
-.runtime-skills/runtime-skills.py
-.agents/skills/planning-layer-runtime/SKILL.md
-```
-
-然后给 Codex 一个示例任务，让它只回答“应该使用哪个 Skill，以及为什么”。如果路由和边界正确，再进入真实任务。
-
-每个新会话第一次使用 Runtime Skill 前运行 `sync`。新期次开始前同步并执行 `pin --reason <期次标识>`；期次关闭后执行 `unpin`。详细规则见[版本与更新机制](../../reference/versioning-and-updates/)。
+卸载只处理项目锁中的已校验副本、项目同步脚本和安装锁。保留用户安装、其他 Skill、指令、源码、运行数据和规划证据。无锁时跳过，有活动期次、本地漂移或路径异常时停止。已跟踪的安装文件如被移除，Git 会显示删除记录，脚本不暂存、不提交。
 
 ## 下一步
 

@@ -16,6 +16,8 @@ description: 通用代码检查与诊断 Skill。用于审查当前改动、定�
 
 检查运行状态保存在目标项目根目录 `.runtime/ai-code-inspection/`。Skill 目录只保存静态规则、references、Profiles、agents 配置和 Runtime 初始模板，不保存目标项目的运行实例。
 
+只读检查不写文件。首次获准写入时，在目标项目运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project .`。项目内新建的 Case、报告等非源码产物也要用 `--artifact <相对路径>` 逐项忽略，专用目录以 `/` 结尾。工具不可用时在本地 Git 排除文件中精确登记。用 `git check-ignore` 核实，不改变已跟踪文件或源码的跟踪状态。
+
 正式执行前读取：
 
 1. `.runtime/project-environment/project.md`：公共环境索引，只记录从目标仓库确认的工作区、组件、语言、框架、运行时、持久化、契约、测试、验证命令和 CI/CD 事实。

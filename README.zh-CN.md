@@ -6,26 +6,33 @@
 
 ## 快速安装
 
-ChatGPT、Codex、dsh、WorkBuddy 和豆包工作独立端的插件目前仅供预发布验证。安装与首次调用见[插件安装指南](distribution/INSTALL.md)。
+默认按本机用户注册一次。支持用户级 `~/.agents/skills/` 的客户端可在所有项目中共用同一份。使用本仓库的新版安装器和 Python 3.10+ 执行以下命令。
 
-最简单的方式是把下面这段发给正在目标项目中工作的 Agent：
-
-```text
-请从 https://github.com/xinghang-ee-cs/dev-runtime-skill 为当前项目安装 Runtime Skills。
-需要安装：planning-layer-runtime、long-task-orchestrator、testing-layer-runtime、ai-code-inspection
-
-先检查当前运行平台、项目指令文件和已有 Skill 目录，自行识别本项目使用的 Agent 平台与全部安装目录，不要让我选择平台：Codex 使用 .agents/skills；Claude Code 使用 .claude/skills；GitHub Copilot 优先复用项目已有的受支持目录，与 Codex 共用时使用 .agents/skills；存在多个平台证据时一次安装到全部目录。
-
-如果来源仓库尚未在本地，先把最新稳定 Release 取得到临时目录。然后从来源仓库运行：
-python scripts/runtime-skills.py install --release latest --project "<目标项目根目录>" --skill planning-layer-runtime --skill long-task-orchestrator --skill testing-layer-runtime --skill ai-code-inspection --destination "<自动识别的 Skill 根目录>"
-多个安装目录就重复传入 --destination。不要为了安装创建 AGENTS.md 或 CLAUDE.md。复用已有等价说明；确实缺少路由时，只在当前平台实际读取的一个已有指令文件中更新下文规定的带标记短块，不复制本仓库 AGENTS.md，不重复追加。最后运行：
-python "<目标项目根目录>/.runtime-skills/runtime-skills.py" verify --project "<目标项目根目录>"
-报告实际识别的平台、安装目录、Release、Skill 版本和 verify 结果。不要修改业务代码、部署、提交或推送。
+```bash
+python scripts/runtime-skills.py install --release latest
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" verify
 ```
 
-所选版本包含相应 Skill 时，按需追加 `--skill project-environment`, `--skill ui-ux-implementation`, `--skill user-interaction-profile`.
+`latest` 选择最新公开稳定版。需要公开预发布版时，首次安装改用 `install --channel prerelease`。不传 `--skill` 即安装该版本的全部 Skill。桌面工具包、插件和各客户端入口见[安装指南](distribution/INSTALL.md)。
 
-AI 必须自行完成平台识别、目录选择、安装和校验。需要部分 Skill 安装或已有项目迁移时，继续阅读[详细安装说明](#部署到-agent-项目)。
+进入项目后，首次写入前执行下列命令。只读任务无需初始化。
+
+```bash
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" init-project --project .
+```
+
+通用 Skill、同步工具和安装锁留在用户目录。项目只保存自己的环境、偏好、规划、期次状态、报告和证据。默认通过 Git 忽略 `.runtime/`，其他非源码产物按实际路径追加 `--artifact "相对路径"`，可重复指定。专用目录以 `/` 结尾。保留源码、测试代码、已有跟踪状态及无关文件。
+
+### 卸载旧项目副本
+
+先校验用户侧安装。在旧项目根目录执行第一行预览，确认清单后执行第二行。
+
+```bash
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" uninstall-project --project .
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" uninstall-project --project . --apply
+```
+
+只移除项目锁中可校验的 Skill 副本、项目同步脚本和安装锁。未受管文件、其他 Skill、项目指令、运行数据、源码和用户侧安装保留。没有锁时不执行删除。活动期次、内容漂移或异常路径会阻止卸载。若旧副本已被 Git 跟踪，删除会显示在 Git 变更里，脚本不会暂存或提交。
 
 ## 一句话启动
 
@@ -84,20 +91,13 @@ Issue + ai-code-inspection Bug Contract
 
 当前包、各 Skill 版本与发布渠道统一读取 [`skills-manifest.json`](skills-manifest.json)。系统风险测试增强现已纳入稳定版，可通过 `latest` 获取。Testing 主导联合测试、线上运行与部署验证，Long 承接测试代码、CI 绑定和实现修复；检查门禁及旧 Runtime 补齐方式见[系统风险测试规则](skills/testing-layer-runtime/references/07-system-risk-testing.md)。
 
-安装后，目标项目会得到：
-
-```text
-runtime-skills.lock.json               # 已安装 Release、commit、Skill 版本、目标位置和内容摘要
-.runtime-skills/runtime-skills.py      # 项目内同步入口
-```
-
-把锁文件提交到目标项目 Git。它会把 `.agents/skills/`、`.claude/skills/` 等多个副本绑定到同一 Release，避免不同 Agent 使用新旧混合规则。
-
-每个 Agent 会话第一次使用 Runtime Skill 前运行：
+默认安装使用 `~/.agents/runtime-skills.lock.json` 和 `~/.agents/.runtime-skills/runtime-skills.py`。会话首次使用前执行一次同步。
 
 ```bash
-python .runtime-skills/runtime-skills.py sync --project .
+python "$HOME/.agents/.runtime-skills/runtime-skills.py" sync
 ```
+
+同步工具 0.2.0 起，运行 `python "$HOME/.agents/.runtime-skills/runtime-skills.py" channel --set prerelease` 可跟踪公开预发布版。换成 `stable` 跟踪稳定版，`pinned` 只校验本地副本。旧锁文件默认沿用稳定渠道。更新由 `sync` 触发。
 
 默认自动安装兼容的补丁更新；次版本和主版本更新只报告差异，等待用户确认。GitHub 对每个 `主版本.次版本` 系列只向用户公开最新的修订版本 Release 和 Tag；被取代的 Release 记录转为 Draft 保留，不同 `主版本.次版本` 系列继续公开保留，用于梯度灰度。存在本地修改或多平台副本漂移时停止覆盖。活动期次应先 `pin`，保持 Planning、Long 和 Testing 使用同一套规则，期次关闭后再 `unpin`。
 
@@ -105,11 +105,11 @@ python .runtime-skills/runtime-skills.py sync --project .
 
 ### Release Tag 与可直接使用的 Skill + Runtime 迁移 Prompt
 
-GitHub Release 的 Tag 采用 `vMAJOR.MINOR.PATCH`；具体版本与发布渠道以 manifest 为准。使用 `latest` 跟随最新公开稳定版，预发布候选需显式选择。新的修订版发布后，同一主/次版本系列的旧修订版 Release 转为 Draft 并删除公开 Tag，不同系列继续保留用于梯度灰度。目标项目实际采用的版本以 `runtime-skills.lock.json` 为准。
+GitHub Release 的 Tag 采用 `vMAJOR.MINOR.PATCH`，具体版本与发布渠道以 manifest 为准。`latest` 跟随最新公开稳定版，预发布候选需显式选择。同系列旧修订版归档为 Draft 并删除公开 Tag，不同系列继续保留。已安装版本默认查看 `~/.agents/runtime-skills.lock.json`，独立项目安装查看项目锁。
 
 只更新 Skill 文件，并不会自动升级目标项目中已经生成的 Runtime 状态。`v1.0.0` 的前向账本与验证 receipt 仍是未完成 pre-1.0 期次的兼容边界。v1.1 通过在来源期次旁追加 `bugfix-case/v1` 来管理新缺陷，不重写已关闭历史期次，也不改变原 00–15。
 
-把下面整段直接发给正在目标项目中工作的 Agent，即可同时处理“已有版本化安装的更新”“旧版无锁副本的迁移”和“当前项目未结束的旧 Runtime 升级”。原样使用时更新到最新稳定 Release。
+以下提示用于迁移旧项目及其未结束的 Runtime。常规用户级更新用上面的 `sync`。
 
 ```text
 请在当前项目中接管或更新 Runtime Skills。
@@ -119,7 +119,7 @@ GitHub Release 的 Tag 采用 `vMAJOR.MINOR.PATCH`；具体版本与发布渠道
 
 请从检查到验证完整负责本次操作。只把当前项目根目录视为目标，不要要求我手动搬运或编辑文件。
 
-1. 检查 runtime-skills.lock.json、.runtime-skills/runtime-skills.py、AGENTS.md、CLAUDE.md，以及 .agents/skills/、.claude/skills/、.github/skills/ 等受支持的项目级 Skill 目录。识别当前已有的 Runtime Skill、所有副本位置、正在使用的 Agent 平台、本地 Git 改动和活动期次锁定；不要扫描无关项目。
+1. 先检查用户目录 ~/.agents 下的安装锁与工具，再核对项目内的 runtime-skills.lock.json、.runtime-skills/runtime-skills.py、AGENTS.md、CLAUDE.md 和已有的 Skill 目录。优先复用用户安装，不向其他项目写入。识别实际生效的版本、平台、Git 改动和活动期次。
 2. 只要锁文件存在，就按“受管安装”处理，即使项目内同步入口或某个受管副本已经缺失。同步入口正常时，先执行 verify 和远端 status，再对目标 Release 执行 diff；入口缺失或 verify 报告漂移时，从锁定或目标 Release 临时取得可信同步工具做诊断，不得把项目误判为无版本安装，也不得未经同意修复。兼容的修订版本更新通过 sync 执行；遇到次版本或主版本变化时，先汇总目标 Release、各 Skill 版本、增加/修改/删除的文件以及兼容性影响，得到我的明确确认后，才使用所需的 --allow 级别执行 update。绝不静默绕过活动期次锁定：通常应延后更新；如果这次主版本更新正是为了迁移尚未结束的旧 Runtime，可以提出一次“受控切换”并等待我明确确认——先记录旧 lock/pin 和 Runtime 来源，再用工具解除 pin，执行获批更新和第 7–10 步，最后把活动期次重新 pin 到新 bundle。如果我不批准，就保持原 pin 和全部文件不变。
 3. 如果已有 Runtime Skill 目录但没有锁文件，按“无版本旧副本”处理。从来源仓库把目标稳定 Release 临时取到本机；根据现有目录准确识别 Skill 名称和目标根目录，不自行增删 Skill。先不带 --overwrite-local-changes 执行一次 install，让工具列出将增加、修改和删除的内容；把差异展示给我，并等待我明确同意。得到同意后，才能带 --overwrite-local-changes 重新执行，以采用该 Release、生成 runtime-skills.lock.json 并安装 .runtime-skills/runtime-skills.py。
 4. 如果既没有受管安装，也没有旧版 Runtime Skill 副本，则按首次安装处理。根据当前运行平台、项目指令文件和已有平台目录自行确定 Agent 平台，不要让我选择平台；只询问无法从请求或当前项目判断的 Skill 选择，然后直接按来源仓库的首次安装流程执行。
@@ -133,90 +133,15 @@ GitHub Release 的 Tag 采用 `vMAJOR.MINOR.PATCH`；具体版本与发布渠道
 
 对已受管项目执行精确版本更新时，同步命令可以直接接收公开的 Release Tag。同系列中已被新修订版本取代的 Release 记录会转为 Draft，公开 Tag 会删除，不能再选择；应选择该 `主版本.次版本` 系列的最新修订版本。从 1.0 之前升级必须显式执行 `update --allow major`；`sync` 只会报告，不会静默跨越主版本边界。尚未发布为 GitHub Release 的 Tag 不能作为更新来源。
 
-## 部署到 Agent 项目
+## 独立项目安装兼容模式
 
-不需要用户手动复制文件。只需让 Agent 同时拥有本仓库的读取权限和目标项目的写入权限，然后运行下方初始化 Prompt。Agent 应调用同步工具，不再自行维护一套无版本复制逻辑。
-
-用户只需提供目标项目名称、本地路径或仓库地址，以及需要安装的 Skill。Agent 必须根据当前运行平台、项目指令文件和已有 Skill 目录自行判断平台与安装位置；有足够权限时，Agent 会自行定位项目、完整复制所选 Skill 并完成适配，不要求用户选择平台、手动搬运或编辑文件。
-
-| Agent | 项目级 Skill 目录 | 项目指令文件 | 官方文档 |
-| --- | --- | --- | --- |
-| OpenAI Codex | `.agents/skills/<skill-name>/` | 按需复用已有项目指令文件，安装不创建新文件 | [Codex Skills](https://developers.openai.com/codex/skills)、[AGENTS.md](https://developers.openai.com/codex/guides/agents-md) |
-| Claude Code | `.claude/skills/<skill-name>/` | 按需复用已有 `CLAUDE.md`，不新增对本仓库 `AGENTS.md` 的导入 | [Claude Code Skills](https://code.claude.com/docs/en/skills)、[CLAUDE.md 与 AGENTS.md](https://code.claude.com/docs/en/memory#agents-md) |
-| GitHub Copilot | 与 Codex 共用时推荐 `.agents/skills/<skill-name>/`；也支持 `.github/skills/` 和 `.claude/skills/` | 按需复用已有项目指令文件，安装不创建新文件 | [Copilot Agent Skills](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills)、[仓库指令](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions) |
-
-同时使用三种 Agent 时，Agent 自动生成的目标结构可以是：
-
-```text
-your-project/
-├── runtime-skills.lock.json
-├── .runtime-skills/
-│   └── runtime-skills.py
-├── .agents/skills/             # Codex + GitHub Copilot
-│   ├── ai-code-inspection/
-│   ├── planning-layer-runtime/
-│   ├── long-task-orchestrator/
-│   └── testing-layer-runtime/
-└── .claude/skills/             # Claude Code
-    ├── ai-code-inspection/
-    ├── planning-layer-runtime/
-    ├── long-task-orchestrator/
-    └── testing-layer-runtime/
-```
-
-Agent 只安装自动识别出的平台需要的目录；发现多个平台证据时，在同一次安装中写入全部对应目录。保留项目原有指令，复用已有等价路由；确实缺失时只更新当前平台实际读取的一个已有文件。安装、更新、首次使用和 Runtime 初始化都不自动创建指令文件，除非用户明确要求。多个 Skill 安装目录不需要分别生成指令文件。
-
-最多使用一个 `<!-- runtime-skills:begin -->` 与 `<!-- runtime-skills:end -->` 标记块，不超过 10 个非空行、1200 字符。已有块只在原位置更新，内容相同则不写入。示例中的未安装 Skill 必须删去：
-
-```markdown
-<!-- runtime-skills:begin -->
-已安装 Skill 的路径与版本以 runtime-skills.lock.json 为准。
-本会话首次使用前运行：python .runtime-skills/runtime-skills.py sync --project .
-规划：planning-layer-runtime；实现：long-task-orchestrator。
-验收：testing-layer-runtime；检查与诊断：ai-code-inspection。
-读取选中 Skill 的 SKILL.md，再按其路由加载必要 references。
-<!-- runtime-skills:end -->
-```
-
-不要向入口文件复制 Skill 正文、完整生命周期、扫描结果或本仓库的 GitHub 交付规则；不要按 Skill、平台目录或子目录分别创建副本。发现历史重复文件时先报告，不自动删除或覆盖项目原文。
-
-Claude Code 的安装也不要求新建 `AGENTS.md` 或 `CLAUDE.md`。目标项目已有任一文件时保留原文，只在确有需要时加入上述短路由说明。
-
-## 安装并初始化目标项目
-
-在本 Skill 仓库中运行下面的 Prompt。整个安装与适配过程由 AI 完成，用户无需手动复制文件：
-
-```text
-请为以下目标项目安装并初始化 Runtime Skills：
-- 目标项目：<必填，项目名称、本地路径或仓库地址>
-- 需要安装的 Skill：<一个或多个准确的 Skill 名称>
-
-请完整负责本次初始化，不要要求我手动复制、粘贴或编辑安装文件。
-根据我提供的项目名称或地址，在你有权限访问的工作区和仓库中搜索目标项目。只找到一个匹配的本地项目时直接继续；仅在找不到目标、存在多个匹配或权限不足时再询问我。
-写入前自行确认来源是当前 Skill 仓库，目标是搜索到的目标项目。
-检查当前运行平台、目标项目的 AGENTS.md、CLAUDE.md 和已有的 .agents/skills/、.claude/skills/、.github/skills/，自行识别项目实际使用的 Agent 平台和安装目录，不要让我选择平台。Codex 使用 .agents/skills；Claude Code 使用 .claude/skills；GitHub Copilot 优先复用项目已有的受支持目录，与 Codex 共用时使用 .agents/skills；存在多个平台证据时使用全部对应目录。
-如果来源仓库尚未在本地，先把最新稳定 Release 取得到临时目录。从来源仓库运行 `python scripts/runtime-skills.py install --release latest --project "<目标项目根目录>"`，每个 Skill 重复传入 `--skill <名称>`，每个自动识别的安装目录重复传入 `--destination <目录>`。这一步必须同时生成 runtime-skills.lock.json 和项目内同步入口。
-不要仅因本次安装创建 `AGENTS.md` 或 `CLAUDE.md`。复用已有等价说明；确实缺少路由时，只在当前平台实际读取的一个已有文件中更新 `<!-- runtime-skills:begin -->` 与 `<!-- runtime-skills:end -->` 短块（最多 10 个非空行、1200 字符）。原位置更新，内容相同则不写入；绝不复制本仓库完整 `AGENTS.md`、覆盖项目指令或创建重复、嵌套的入口文件。
-不要复制本仓库的 README、src/、public/、package.json、package-lock.json、astro.config.mjs、tsconfig.json、.github/workflows/ 或任何其他文档站文件。
-只扫描目标项目，列出已安装 Skill，并根据该项目的真实事实适配 公共环境档案或启动文件。
-在对应 Skill 的进入条件满足前，不要创建任务或期次 Runtime 状态。
-不要修改业务代码，不执行数据库迁移、部署、commit 或 push。
-运行 `python "<目标项目根目录>/.runtime-skills/runtime-skills.py" verify --project "<目标项目根目录>"`，报告自动识别的平台、安装的 Release、commit、每个 Skill 版本、全部安装位置；本次复制、合并和初始化的文件；识别出的组件、语言、框架、持久化方案、测试工具、CI workflow 和验证命令；以及仍未确认的事实。
-```
-
-AI 初始化只包括：定位指定目标、安装选中的 Skill 包、合并 Agent 入口指令，以及适配 公共环境档案或启动文件。它不代表迁移本仓库，更不会把本仓库的文档站搬进目标项目。
-
-也可以直接从本仓库运行同步工具。例如同时安装给 Codex 和 Claude Code：
+仅在用户明确要求独立副本时使用 `--project`，需要多个平台时重复传入 `--destination`。项目安装锁、同步工具和各受管 Skill 子目录默认由 Git 忽略。已有项目锁继续使用项目内的 `python .runtime-skills/runtime-skills.py sync --project .`，不与用户副本混用。
 
 ```bash
-python scripts/runtime-skills.py install \
-  --release latest \
-  --project /path/to/your-project \
-  --skill planning-layer-runtime \
-  --skill long-task-orchestrator \
-  --destination .agents/skills \
-  --destination .claude/skills
+python scripts/runtime-skills.py install --release latest --project /path/to/project --skill planning-layer-runtime --destination .agents/skills --destination .claude/skills
 ```
+
+安装不创建项目指令文件。保留已有指令，确需补充时仅更新当前平台读取的一个 `<!-- runtime-skills:begin -->` 与 `<!-- runtime-skills:end -->` 短块，最多 10 个非空行、1200 字符。同内容不重写。详见[安装与项目初始化](src/content/docs/tutorials/getting-started.md)。
 
 ## 开始使用
 

@@ -88,7 +88,7 @@ Planning 相关数据按职责只允许落在四个位置：
 - 正式业务事实只能进入对应 00–15 SoT；运行记录 均不得替代 SoT。
 - 项目与部署环境由 `project-environment` 维护，仅引用公共索引和快照时间。
 - `.runtime/planning-layer-runtime/` 禁止保存 Token、密码、私钥、Cookie、主机账号、可识别个人的完整 Home 路径、内网 IP、机器序列号、完整敏感环境变量、生产密钥或可直接调用外部服务的配置。
-- 包含本地用户或电脑环境信息的 `.runtime/planning-layer-runtime` 文件默认视为项目本地启动上下文；写入前先检查现有忽略策略，没有明确版本管理要求时建议加入 `.gitignore`，不得未经判断改变项目已有策略。
+- 新生成的规划与运行产物默认按入口的 Project Path Binding 排除出 Git。保留已跟踪文件和项目已有共享规则。
 - `.runtime/planning-layer-runtime/` 和期次 `planning-runtime/` 默认按本地私有数据处理；Skill 打包、分享或上传不得携带这两个项目目录。
 - 未得到用户明确要求时，用户倾向、电脑环境和用户原始反馈不得进入公开仓库；项目已有团队共享策略优先，确需共享时只允许共享脱敏后的稳定项目信息。
 - `13-开发任务合同与落地清单.md` 是 Planning Execution Baseline 完整正文的唯一承载；首次 13 只读取已确认且适用的 01–12，确认后才在 13 中追加冻结基线区块。
